@@ -5,14 +5,11 @@ versiunile urmează [SemVer](https://semver.org/lang/ro/).
 
 ## [1.3.0] - nelansat
 
-Prima versiune publică, generică: nicio valoare din rețeaua sau datele unei instituții anume.
+Fără migrări.
 
 ### Schimbat
 - Numele organizației din subsolul paginilor vine din `.env` (`ORGANIZATIE=...`); gol, nu apare.
-- Lista implicită de gestiuni pentru unitățile noi folosește denumiri generice (Compania 1, 2 ...).
-
-### Eliminat
-- Comanda unică de import a personalului (`import_personal_2026`), cu date reale.
+  **La actualizare, adăugați `ORGANIZATIE=` cu numele organizației în `shared\.env`.**
 
 ## [1.2.5] - nelansat
 

@@ -601,7 +601,7 @@ class ImparteGradTests(TestCase):
         self.assertEqual(_imparte_grad("M.m. IV CERNEA Toma", grade), ("M.m. IV", "CERNEA Toma"))
         self.assertEqual(_imparte_grad("Plt.maj. NOU Petre", grade), ("Plt.maj.", "NOU Petre"))
         self.assertEqual(
-            _imparte_grad("Cap.cls.III(P) MUNTEANU Costel", grade), ("Cap.cls.III(P)", "MUNTEANU Costel")
+            _imparte_grad("Cap.cls.III(P) MUNTEANU Codrin", grade), ("Cap.cls.III(P)", "MUNTEANU Codrin")
         )
         self.assertEqual(_imparte_grad("Lt. ing. BARBU Tudor", grade), ("Lt. ing.", "BARBU Tudor"))
         self.assertEqual(_imparte_grad("ion popescu", grade), ("", "ion popescu"))
