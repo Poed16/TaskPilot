@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Editează stare - TaskPilot{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Editează (doar stare)</h1>
+  <p class="muted">Această sarcină este partajată cu tine. Poți modifica doar starea.</p>
+
+  <div class="card" style="margin: 12px 0;">
+    <div class="row" style="gap:12px; align-items:flex-start;">
+      <div style="flex:1">
+        <strong>Titlu:</strong> {{ task.title }}<br/>
+        <strong>Owner:</strong> {{ task.user.username }}
+      </div>
+      <div style="flex:1">
+        <strong>Începe:</strong> {% if task.start_at %}{{ task.start_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}<br/>
+        <strong>Scadență:</strong> {% if task.due_at %}{{ task.due_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}
+      </div>
+    </div>
+    {% if task.description %}
+      <p style="margin-top:10px;"><strong>Descriere:</strong><br/>{{ task.description|linebreaksbr }}</p>
+    {% endif %}
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+    {{ form.status }} {{ form.status.errors }}
+
+    <button class="btn" type="submit">Salvează</button>
+    <a class="btn ghost" href="{% url 'tasks' %}">Înapoi</a>
+  </form>
+</div>
+{% endblock %}

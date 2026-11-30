@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Mementouri - TaskPilot{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Mementouri</h1>
+    <p class="muted">Notificări programate / trimise / eșuate.</p>
+  </div>
+</div>
+
+<div class="card">
+  <table class="table">
+    <thead>
+      <tr><th>Sarcină</th><th>De trimis la</th><th>Stare</th><th>Încercări</th><th>Eroare</th></tr>
+    </thead>
+    <tbody>
+      {% for r in reminders %}
+      <tr>
+        <td><a class="link" href="{% url 'task_edit' r.task.id %}">{{ r.task.title }}</a></td>
+        <td>{{ r.send_at|date:"d.m.Y H:i" }}</td>
+        <td>{{ r.get_status_display }}</td>
+        <td>{{ r.attempts }}</td>
+        <td class="muted tiny">{{ r.last_error|default:"" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="muted">Nu există mementouri.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

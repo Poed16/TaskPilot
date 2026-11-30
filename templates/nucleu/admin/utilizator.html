@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ u.username }} - Utilizatori - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker"><a class="link" href="{% url 'admin_utilizatori' %}">Utilizatori</a> / {{ u.username }}</div>
+    <h1>{{ u.get_full_name|default:u.username }}</h1>
+    <p class="muted">
+      {{ u.username }}
+      {% if u_admin %}<span class="status-chip status-atentie">Admin</span>{% endif %}
+      {% if not u.is_active %}<span class="status-chip status-expired">Dezactivat</span>{% endif %}
+      · ultima autentificare: {{ u.last_login|date:"d.m.Y H:i"|default:"niciodată" }}
+    </p>
+  </div>
+</div>
+
+{# cuprinsul paginii: contul și câte o secțiune pentru fiecare modul #}
+<nav class="admin-cuprins">
+  <a href="#cont">Cont</a>
+  {% for s in sectiuni %}<a href="#{{ s.cheie }}">{{ s.titlu }}</a>{% endfor %}
+</nav>
+
+<section class="card admin-sectiune" id="cont">
+  <div class="module-kicker">CONT</div>
+  <h2>Cont și rol de administrator</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="modul" value="cont">
+    {{ form.non_field_errors }}
+    <div class="person-form-grid">
+      <div class="form-field">{{ form.first_name.label_tag }}{{ form.first_name }}</div>
+      <div class="form-field">{{ form.last_name.label_tag }}{{ form.last_name }}</div>
+      <div class="form-field">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+      <div class="form-field">{{ form.email_to.label_tag }}{{ form.email_to }}<span class="muted tiny">{{ form.email_to.help_text }}</span>{{ form.email_to.errors }}</div>
+      <div class="form-field checkbox-field">{{ form.is_active }}{{ form.is_active.label_tag }}{% if u == user %}<span class="muted tiny">(propriul cont)</span>{% endif %}</div>
+      <div class="form-field checkbox-field">{{ form.este_admin }}{{ form.este_admin.label_tag }}<span class="muted tiny">{{ form.este_admin.help_text }}</span></div>
+      <div class="form-field">{{ form.parola_noua.label_tag }}{{ form.parola_noua }}<span class="muted tiny">{{ form.parola_noua.help_text }}</span>{{ form.parola_noua.errors }}</div>
+    </div>
+    <div class="actions"><button class="btn" type="submit">Salvează contul</button></div>
+  </form>
+</section>
+
+{% if u_admin %}
+<p class="muted admin-nota">Ca administrator, {{ u.username }} vede și modifică toate unitățile în toate modulele; accesul de mai jos contează doar pentru notificări și dacă rolul de administrator este scos.</p>
+{% endif %}
+
+{% for s in sectiuni %}
+<section class="card admin-sectiune" id="{{ s.cheie }}">
+  {% include s.template with c=s.context cheie=s.cheie %}
+</section>
+{% endfor %}
+
+{% endblock %}

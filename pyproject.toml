@@ -1,0 +1,58 @@
+[project]
+name = "taskpilot"
+version = "1.3.0"
+description = "TaskPilot - sarcini, evidența clasificărilor și contabilitate (rețea locală, offline)"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+# Dependențele directe ale aplicației, fixate exact.
+# Lista completă (inclusiv tranzitive) este în requirements.lock - vezi docs/dezvoltare.md.
+dependencies = [
+    "Django==5.2.9",
+    "mssql-django==1.6",
+    "pyodbc==5.3.0",
+    "python-dotenv==1.0.1",
+    "waitress==3.0.2",
+    "whitenoise==6.7.0",
+    "openpyxl==3.1.5",
+    "xlrd==2.0.2",  # importul fișierelor .xls (Excel 97-2003)
+    "ldap3==2.9.1",  # autentificarea cu contul de domeniu (Active Directory)
+    "ntlm-auth==1.5.0",
+    "pycryptodome==3.23.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "coverage==7.17.5",
+    "pre-commit==4.7.0",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+extend-exclude = ["apps/*/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # diacritice românești în texte/comentarii
+    "RUF012",                      # atribute mutabile în Meta/Form (stil Django)
+    "DJ001",                       # CharField null=True existente în modele (necesită migrare)
+    "E501",                        # lungimea liniei o gestionează formatter-ul
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py"]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/migrations/*", "*/tests.py", "*/test_*.py"]

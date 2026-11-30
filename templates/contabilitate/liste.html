@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% block title %}Persoane și gestiuni · TaskPilot{% endblock %}
+{% block eyebrow %}CONTABILITATE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">LISTE PENTRU DOCUMENTE</div>
+    <h1>Persoane și gestiuni</h1>
+    <p class="muted">
+      Pentru fiecare unitate: cine aprobă documentele, numele propuse în câmpurile Gestionar, Primitor și
+      Membrii comisiei de recepție, și gestiunile din antetul documentelor. În document se poate scrie oricând și un nume care nu e în listă.
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'contabilitate:list' %}">Documente</a>
+  </div>
+</div>
+
+<div class="card accounting-card accounting-filter-card">
+  <form method="get" class="filter-row accounting-filter-row">
+    {% if fila == 'gestiuni' %}<input type="hidden" name="fila" value="gestiuni">{% endif %}
+    <div>
+      <label for="unitate">Unitate</label>
+      <select name="unitate" id="unitate" data-trimite-la-schimbare>
+        {% for u in unitati %}
+          <option value="{{ u.id }}" {% if u.id == unitate.id %}selected{% endif %}>{{ u }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><div class="filter-button"><button class="btn" type="submit">Arată</button></div></noscript>
+  </form>
+</div>
+
+<section class="card aprobare-card">
+  <div class="aprobare-antet">
+    <div>
+      <div class="module-kicker">APROB</div>
+      <h2>Cine aprobă documentele — {{ unitate.denumire }}</h2>
+      <p class="muted tiny">
+        Apare în colțul din dreapta-sus al fiecărui document exportat (BC, BPTR, BMMF, NRCD), cu loc pentru
+        semnătură și ștampilă. Subunitățile îl folosesc pe al unității. Documentele deja înregistrate își
+        păstrează comandantul de la data înregistrării.
+      </p>
+    </div>
+    <div class="aprobare-previzualizare" aria-hidden="true">
+      <strong>APROB</strong>
+      <span>{{ unitate.comandant_functie|default:unitate.functie_comandant_implicita }}</span>
+      <span>{{ unitate.comandant_grad|default:"(grad)" }}</span>
+      <em>semnătură și ștampilă</em>
+      <strong>{{ unitate.comandant_nume|default:"(nume)" }}</strong>
+    </div>
+  </div>
+  <form method="post" class="filter-row aprobare-form">{% csrf_token %}
+    <input type="hidden" name="unitate" value="{{ unitate.id }}">
+    <input type="hidden" name="actiune" value="comandant_salveaza">
+    <input type="hidden" name="fila" value="{{ fila }}">
+    <div class="filter-grow">
+      <label for="comandant_functie">Funcția</label>
+      <input id="comandant_functie" name="comandant_functie" maxlength="150" value="{{ unitate.comandant_functie }}" placeholder="{{ unitate.functie_comandant_implicita }}">
+    </div>
+    <div>
+      <label for="comandant_grad">Gradul</label>
+      <input id="comandant_grad" name="comandant_grad" maxlength="80" value="{{ unitate.comandant_grad }}" placeholder="ex. Colonel">
+    </div>
+    <div class="filter-grow">
+      <label for="comandant_nume">Prenumele și numele</label>
+      <input id="comandant_nume" name="comandant_nume" maxlength="150" value="{{ unitate.comandant_nume }}" placeholder="ex. Mihai ENESCU">
+    </div>
+    <div class="filter-button"><button class="btn" type="submit">Salvează</button></div>
+  </form>
+</section>
+
+<nav class="file-tab">
+  <a class="{% if fila == 'persoane' %}activ{% endif %}" href="{% url 'contabilitate:lists' %}?unitate={{ unitate.id }}">Persoane <span>{{ persoane|length }}</span></a>
+  <a class="{% if fila == 'gestiuni' %}activ{% endif %}" href="{% url 'contabilitate:lists' %}?fila=gestiuni&amp;unitate={{ unitate.id }}">Gestiuni</a>
+</nav>
+
+{% if fila == 'persoane' %}
+
+  <div class="admin-doua-coloane">
+    <section class="card table-card">
+      <div class="acces-titlu">
+        <h2>Persoane — {{ unitate.denumire }}</h2>
+        <p class="muted tiny">Persoanele dezactivate nu mai sunt propuse în documente; documentele existente nu se schimbă.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="table liste-tabel">
+          <tbody>
+          {% for p in persoane %}
+            <tr class="{% if not p.activa %}rand-inactiv{% endif %}">
+              <td>
+                <form method="post" class="liste-redenumeste">{% csrf_token %}
+                  <input type="hidden" name="unitate" value="{{ unitate.id }}">
+                  <input type="hidden" name="actiune" value="persoana_redenumeste">
+                  <input type="hidden" name="persoana" value="{{ p.id }}">
+                  <input name="nume" value="{{ p.nume }}" maxlength="150" aria-label="Numele" required>
+                  <button class="btn btn-sm ghost" type="submit">Salvează</button>
+                </form>
+              </td>
+              <td class="right nowrap">
+                {% if not p.activa %}<span class="status-chip status-expired">Inactivă</span>{% endif %}
+                <form method="post" style="display:inline">{% csrf_token %}
+                  <input type="hidden" name="unitate" value="{{ unitate.id }}">
+                  <input type="hidden" name="actiune" value="persoana_comuta">
+                  <input type="hidden" name="persoana" value="{{ p.id }}">
+                  <button class="link" type="submit">{% if p.activa %}Dezactivează{% else %}Activează{% endif %}</button>
+                </form>
+                <form method="post" style="display:inline">{% csrf_token %}
+                  <input type="hidden" name="unitate" value="{{ unitate.id }}">
+                  <input type="hidden" name="actiune" value="persoana_sterge">
+                  <input type="hidden" name="persoana" value="{{ p.id }}">
+                  <button class="link danger permission-delete" type="submit">Șterge</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td class="muted">Lista este goală. Adaugă primele nume din dreapta.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="module-kicker">ADAUGĂ</div>
+      <h2>Nume noi</h2>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="unitate" value="{{ unitate.id }}">
+        <input type="hidden" name="actiune" value="persoane_adauga">
+        <div class="form-field">
+          <label for="nume_noi">Câte un nume pe rând</label>
+          <textarea id="nume_noi" name="nume" rows="6" placeholder="Plt. maj. Ion Popescu&#10;Mr. Andrei Ionescu" required></textarea>
+          <span class="muted tiny">Poți include gradul. Numele deja existente sunt sărite.</span>
+        </div>
+        <div class="actions"><button class="btn" type="submit">Adaugă în listă</button></div>
+      </form>
+    </section>
+  </div>
+
+{% else %}
+
+  <section class="card">
+    <div class="module-kicker">ADAUGĂ</div>
+    <h2>Gestiune nouă</h2>
+    <form method="post" class="admin-adauga">{% csrf_token %}
+      <input type="hidden" name="actiune" value="gestiune_adauga">
+      <div class="form-field">
+        <label for="categorie">Categorie</label>
+        <select id="categorie" name="categorie" required>
+          {% for valoare, eticheta, lista in categorii %}<option value="{{ valoare }}">{{ eticheta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-field liste-numar-camp">
+        <label for="numar">Nr.</label>
+        <input id="numar" name="numar" type="number" min="1" max="9999" placeholder="auto">
+      </div>
+      <div class="form-field filter-grow">
+        <label for="denumire">Denumire</label>
+        <input id="denumire" name="denumire" maxlength="150" required>
+      </div>
+      <button class="btn" type="submit">Adaugă</button>
+    </form>
+  </section>
+
+  {% for valoare, eticheta, lista in categorii %}
+  <section class="card table-card liste-categorie">
+    <div class="acces-titlu">
+      <h2>{{ eticheta }} <span class="muted tiny">{{ lista|length }}</span></h2>
+    </div>
+    <div class="table-scroll">
+      <table class="table liste-tabel">
+        <tbody>
+        {% for g in lista %}
+          <tr class="{% if not g.activa %}rand-inactiv{% endif %}">
+            <td>
+              <form method="post" class="liste-redenumeste">{% csrf_token %}
+                <input type="hidden" name="actiune" value="gestiune_redenumeste">
+                <input type="hidden" name="gestiune" value="{{ g.id }}">
+                <input class="liste-numar" name="numar" type="number" min="1" max="9999" value="{{ g.numar|default:'' }}" aria-label="Numărul">
+                <input name="denumire" value="{{ g.denumire }}" maxlength="150" aria-label="Denumirea" required>
+                <button class="btn btn-sm ghost" type="submit">Salvează</button>
+              </form>
+            </td>
+            <td class="tiny muted nowrap">{{ g.nr_documente }} documente</td>
+            <td class="right nowrap">
+              {% if not g.activa %}<span class="status-chip status-expired">Inactivă</span>{% endif %}
+              <form method="post" style="display:inline">{% csrf_token %}
+                <input type="hidden" name="actiune" value="gestiune_comuta">
+                <input type="hidden" name="gestiune" value="{{ g.id }}">
+                <button class="link" type="submit">{% if g.activa %}Dezactivează{% else %}Activează{% endif %}</button>
+              </form>
+              {% if not g.nr_documente %}
+              <form method="post" style="display:inline">{% csrf_token %}
+                <input type="hidden" name="actiune" value="gestiune_sterge">
+                <input type="hidden" name="gestiune" value="{{ g.id }}">
+                <button class="link danger permission-delete" type="submit">Șterge</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td class="muted">Nicio intrare.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+
+{% endif %}
+
+{% endblock %}

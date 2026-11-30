@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% block title %}{{ denumire_tip }} · TaskPilot{% endblock %}
+{% block eyebrow %}CONTABILITATE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">{{ schema.short }}</div>
+    <h1>{{ denumire_tip }}</h1>
+    <p class="muted">
+      Completează documentul și salvează-l ca ciornă; doar unitatea este obligatorie. Numărul de înregistrare se atribuie doar la final.
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'contabilitate:list' %}">Înapoi la documente</a>
+  </div>
+</div>
+
+<form method="post" id="accountingForm" class="accounting-form">
+  {% csrf_token %}
+
+  <section class="card accounting-card">
+    <div class="accounting-section-head">
+      <div>
+        <div class="module-kicker">DATE DOCUMENT</div>
+        <h2>Antet</h2>
+      </div>
+      {% if document %}
+        <span class="status-chip">Ciornă #{{ document.pk }}</span>
+      {% endif %}
+    </div>
+
+    {{ form.non_field_errors }}
+    <div class="accounting-fields">
+      {% for field in form %}
+      <div class="form-field {% if field.name == 'membri_comisie' %}accounting-field-wide{% endif %}{% if field.name == 'unitate_ref' %} accounting-field-unit{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="muted tiny">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card accounting-card">
+    <div class="accounting-section-head">
+      <div>
+        <div class="module-kicker">POZIȚII</div>
+        <h2>Conținut document</h2>
+        <p class="muted tiny">Oricâte poziții; în Excel, tabelul se lungește cu rândurile necesare.</p>
+      </div>
+      <button type="button" class="btn ghost" id="accounting-add-line">
+        + Adaugă poziție
+      </button>
+    </div>
+
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+
+    <div class="table-scroll accounting-table-scroll">
+      <table class="table accounting-entry-table">
+        <thead>
+          <tr>
+            <th>Nr.</th>
+            {% for key, label, kind in schema.items %}
+              <th>{{ label }}</th>
+            {% endfor %}
+            {% if schema.money %}<th>Valoare</th>{% endif %}
+            <th>Șterge</th>
+          </tr>
+        </thead>
+        <tbody id="accounting-lines">
+          {% for line in formset %}
+          <tr class="accounting-line-row">
+            <td class="accounting-index">{{ forloop.counter }}</td>
+            {% for field in line %}
+              {% if field.name != 'DELETE' %}
+              <td>
+                {{ field }}
+                {{ field.errors }}
+              </td>
+              {% endif %}
+            {% endfor %}
+            {% if schema.money %}
+              <td class="accounting-calculated"><span class="accounting-line-value">—</span></td>
+            {% endif %}
+            <td class="accounting-delete">
+              {% for field in line %}
+                {% if field.name == 'DELETE' %}{{ field }}{% endif %}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <template id="accounting-empty-line">
+      <tr class="accounting-line-row">
+        <td class="accounting-index"></td>
+        {% for field in formset.empty_form %}
+          {% if field.name != 'DELETE' %}
+          <td>{{ field }}</td>
+          {% endif %}
+        {% endfor %}
+        {% if schema.money %}
+          <td class="accounting-calculated"><span class="accounting-line-value">—</span></td>
+        {% endif %}
+        <td class="accounting-delete">
+          {% for field in formset.empty_form %}
+            {% if field.name == 'DELETE' %}{{ field }}{% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+    </template>
+  </section>
+
+  <div class="actions accounting-form-actions">
+    <button class="btn" type="submit">Salvează ciorna</button>
+    <a class="btn ghost" href="{% url 'contabilitate:list' %}">Renunță</a>
+  </div>
+</form>
+
+<script>
+(() => {
+  const button = document.getElementById("accounting-add-line");
+  const total = document.getElementById("id_pozitii-TOTAL_FORMS");
+  const list = document.getElementById("accounting-lines");
+  const template = document.getElementById("accounting-empty-line");
+  const form = document.getElementById("accountingForm");
+
+  if (!button || !total || !list || !template) return;
+
+  const refreshIndexes = () => {
+    list.querySelectorAll(".accounting-line-row").forEach((row, index) => {
+      const label = row.querySelector(".accounting-index");
+      if (label) label.textContent = index + 1;
+    });
+  };
+
+  const refreshButton = () => {};
+
+  const calculateRow = (row) => {
+    const quantity = row.querySelector('input[name$="-cantitate"]');
+    const price = row.querySelector('input[name$="-pret"]');
+    const output = row.querySelector(".accounting-line-value");
+    if (!quantity || !price || !output) return;
+
+    const q = Number(String(quantity.value).replace(",", "."));
+    const p = Number(String(price.value).replace(",", "."));
+    output.textContent =
+      Number.isFinite(q) && Number.isFinite(p) && quantity.value && price.value
+        ? (q * p).toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : "—";
+  };
+
+  const bindRow = (row) => {
+    row.querySelectorAll('input[name$="-cantitate"], input[name$="-pret"]').forEach((input) => {
+      input.addEventListener("input", () => calculateRow(row));
+    });
+    calculateRow(row);
+  };
+
+  list.querySelectorAll(".accounting-line-row").forEach(bindRow);
+
+  button.addEventListener("click", () => {
+    if (button.disabled) return;
+
+    const index = Number(total.value);
+    const fragment = template.content.cloneNode(true);
+
+    fragment.querySelectorAll("[id], [name], [for]").forEach((element) => {
+      ["id", "name", "for"].forEach((attr) => {
+        if (element.hasAttribute(attr)) {
+          element.setAttribute(
+            attr,
+            element.getAttribute(attr).replaceAll("__prefix__", index)
+          );
+        }
+      });
+    });
+
+    const row = fragment.querySelector(".accounting-line-row");
+    list.appendChild(fragment);
+    total.value = index + 1;
+
+    const appended = list.lastElementChild;
+    if (appended) bindRow(appended);
+
+    refreshIndexes();
+    refreshButton();
+  });
+
+  form?.addEventListener("submit", refreshIndexes);
+  refreshIndexes();
+  refreshButton();
+})();
+</script>
+
+{{ persoane_unitati|json_script:"persoane-unitati" }}
+{{ gestiuni_unitati|json_script:"gestiuni-unitati" }}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Calendar - TaskPilot{% endblock %}
+{% block eyebrow %}SARCINI{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Calendar</h1>
+    <p class="muted">
+      {% if total_luna %}{{ total_luna }} {% if total_luna == 1 %}sarcină deschisă{% else %}sarcini deschise{% endif %} cu scadență în {{ month_name|lower }}.{% else %}Nicio sarcină deschisă cu scadență în {{ month_name|lower }}.{% endif %}
+      Alege o zi pentru detalii.
+    </p>
+  </div>
+  <div class="actions">
+    <div class="cal-nav">
+      <a class="cal-nav-btn" href="{% url 'calendar_month' prev_year prev_month %}" aria-label="Luna anterioară">‹</a>
+      <span class="cal-nav-luna">{{ month_name }} {{ year }}</span>
+      <a class="cal-nav-btn" href="{% url 'calendar_month' next_year next_month %}" aria-label="Luna următoare">›</a>
+    </div>
+    {% if not luna_curenta %}<a class="btn ghost" href="{% url 'calendar' %}">Azi</a>{% endif %}
+    <a class="btn" href="{% url 'task_create' %}">+ Sarcină</a>
+  </div>
+</div>
+
+<div class="card calendar-card">
+  <div class="cal-grid cal-grid-head">
+    {% for z in zile_saptamana %}<div class="cal-zi-nume{% if forloop.counter > 5 %} weekend{% endif %}">{{ z }}</div>{% endfor %}
+  </div>
+  <div class="cal-grid">
+    {% for week in weeks %}{% for cell in week %}
+      <div class="cal-zi{% if not cell.in_luna %} alta-luna{% endif %}{% if cell.d == today %} azi{% endif %}{% if forloop.counter > 5 %} weekend{% endif %}{% if cell.tasks %} are-sarcini{% endif %}"
+           data-url="{% url 'calendar_day' cell.d.year cell.d.month cell.d.day %}">
+        <div class="cal-zi-cap">
+          <span class="cal-zi-numar">{{ cell.d.day }}</span>
+          {% if cell.in_luna %}
+          <a class="cal-zi-adauga" href="{% url 'task_create' %}?date={{ cell.d|date:'Y-m-d' }}" title="Adaugă sarcină în {{ cell.d|date:'d.m' }}" aria-label="Adaugă sarcină">+</a>
+          {% endif %}
+        </div>
+        <div class="cal-zi-sarcini">
+          {% for t in cell.tasks|slice:":3" %}
+            <a class="cal-sarcina{% if t.due_at < acum %} depasita{% endif %}" href="{% url 'task_edit' t.id %}" title="{{ t.title }}">
+              <span class="cal-sarcina-ora">{{ t.due_at|date:"H:i" }}</span>
+              <span class="cal-sarcina-titlu">{{ t.title }}</span>
+            </a>
+          {% endfor %}
+          {% if cell.tasks|length > 3 %}
+            <a class="cal-mai-multe" href="{% url 'calendar_day' cell.d.year cell.d.month cell.d.day %}">+{{ cell.tasks|length|add:"-3" }} {% if cell.tasks|length == 4 %}alta{% else %}altele{% endif %}</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}{% endfor %}
+  </div>
+</div>
+
+<script>
+  (function () {
+    document.querySelectorAll(".cal-zi[data-url]").forEach((zi) => {
+      zi.addEventListener("click", (e) => {
+        if (e.target.closest("a, button")) return; // linkurile din zi își fac treaba
+        window.location.href = zi.getAttribute("data-url");
+      });
+    });
+  })();
+</script>
+{% endblock %}

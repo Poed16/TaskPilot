@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "create" %}Adaugă sarcină{% else %}Editează sarcina{% endif %} - TaskPilot{% endblock %}
+{% block eyebrow %}SARCINI{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">{% if mode == "create" %}SARCINĂ NOUĂ{% else %}SARCINA TA{% endif %}</div>
+    <h1>{% if mode == "create" %}Adaugă sarcină{% else %}Editează sarcina{% endif %}</h1>
+    <p class="muted">Doar titlul este obligatoriu. Cu o scadență primești și un memento pe email.</p>
+  </div>
+  <div class="actions">
+    {% if mode == "edit" %}
+      <a class="btn ghost" href="{% url 'task_share' task.id %}">Partajare</a>
+      <a class="btn ghost danger" href="{% url 'task_delete' task.id %}">Șterge</a>
+    {% endif %}
+    <a class="btn ghost" href="{% url 'tasks' %}">Înapoi la sarcini</a>
+  </div>
+</div>
+
+<form method="post" class="sarcina-form" id="sarcinaForm" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="card sarcina-erori">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="sarcina-grid">
+    <div class="sarcina-principal">
+      <section class="card sarcina-card">
+        <div class="module-kicker">CE TREBUIE FĂCUT</div>
+        <div class="form-field">
+          <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+          <input class="sarcina-titlu" type="text" name="{{ form.title.html_name }}" id="{{ form.title.id_for_label }}"
+                 value="{{ form.title.value|default:'' }}" maxlength="200" required autocomplete="off"
+                 placeholder="Ex.: Raport lunar către comandament" {% if mode == "create" %}autofocus{% endif %}>
+          {{ form.title.errors }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.description.id_for_label }}">{{ form.description.label }} <span class="muted tiny">(opțional)</span></label>
+          <textarea name="{{ form.description.html_name }}" id="{{ form.description.id_for_label }}" rows="5"
+                    placeholder="Detalii, pași, persoane de contact…">{{ form.description.value|default:'' }}</textarea>
+          {{ form.description.errors }}
+        </div>
+      </section>
+
+      <section class="card sarcina-card">
+        <div class="module-kicker">CÂND</div>
+        <div class="sarcina-date">
+          <div class="form-field">
+            <label for="{{ form.start_at.id_for_label }}">{{ form.start_at.label }} <span class="muted tiny">(opțional)</span></label>
+            {{ form.start_at }}
+            {{ form.start_at.errors }}
+          </div>
+          <div class="form-field">
+            <label for="{{ form.due_at.id_for_label }}">{{ form.due_at.label }}</label>
+            {{ form.due_at }}
+            {{ form.due_at.errors }}
+          </div>
+        </div>
+
+        <div class="form-field sarcina-memento">
+          <label for="{{ form.reminder_minutes.id_for_label }}">Memento pe email</label>
+          <div class="sarcina-chips" role="group" aria-label="Cu cât timp înainte de scadență">
+            <button type="button" class="data-chip" data-minute="">Implicit ({{ minute_implicite }} min)</button>
+            <button type="button" class="data-chip" data-minute="0">La scadență</button>
+            <button type="button" class="data-chip" data-minute="15">15 min</button>
+            <button type="button" class="data-chip" data-minute="30">30 min</button>
+            <button type="button" class="data-chip" data-minute="60">1 oră</button>
+            <button type="button" class="data-chip" data-minute="240">4 ore</button>
+            <button type="button" class="data-chip" data-minute="1440">1 zi</button>
+            <span class="sarcina-minute">
+              <input type="number" min="0" step="1" inputmode="numeric" name="{{ form.reminder_minutes.html_name }}"
+                     id="{{ form.reminder_minutes.id_for_label }}" value="{{ form.reminder_minutes.value|default_if_none:'' }}"
+                     placeholder="{{ minute_implicite }}" aria-describedby="minute-ajutor">
+              <span class="muted tiny">min înainte</span>
+            </span>
+          </div>
+          <p class="muted tiny" id="minute-ajutor">Gol = valoarea din Setări ({{ minute_implicite }} minute). Fără scadență nu se trimite memento.</p>
+          {{ form.reminder_minutes.errors }}
+        </div>
+
+        {% if mode == "edit" %}
+        <div class="form-field">
+          <span class="eticheta-camp">{{ form.status.label }}</span>
+          <div class="sarcina-stare" role="radiogroup" aria-label="{{ form.status.label }}">
+            {% for valoare, eticheta in form.status.field.choices %}
+              <label class="sarcina-stare-opt stare-{{ valoare|lower }}">
+                <input type="radio" name="{{ form.status.html_name }}" value="{{ valoare }}" {% if form.status.value == valoare %}checked{% endif %}>
+                <span>{{ eticheta }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {{ form.status.errors }}
+        </div>
+        {% else %}
+          <input type="hidden" name="{{ form.status.html_name }}" value="{{ form.status.value|default:'OPEN' }}">
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="card sarcina-rezumat" aria-live="polite">
+      <div class="module-kicker">REZUMAT</div>
+      <h2 class="sarcina-rezumat-titlu" id="rezumat-titlu">{{ form.title.value|default:"Sarcină fără titlu" }}</h2>
+      <dl class="sarcina-rezumat-lista">
+        <div><dt>Începe</dt><dd id="rezumat-start">—</dd></div>
+        <div><dt>Scadență</dt><dd id="rezumat-scadenta">—</dd></div>
+        <div><dt>Rămas</dt><dd id="rezumat-ramas">—</dd></div>
+        <div><dt>Memento</dt><dd id="rezumat-memento">—</dd></div>
+      </dl>
+      <div class="sarcina-actiuni">
+        <button class="btn" type="submit">{% if mode == "create" %}Adaugă sarcina{% else %}Salvează modificările{% endif %}</button>
+        <a class="btn ghost" href="{% url 'tasks' %}">Renunță</a>
+      </div>
+    </aside>
+  </div>
+</form>
+
+<script>
+(() => {
+  const form = document.getElementById("sarcinaForm");
+  if (!form) return;
+  const implicit = {{ minute_implicite|default:15 }};
+  const camp = (nume) => form.querySelector(`[name="${nume}"]`);
+  const titlu = camp("{{ form.title.html_name }}");
+  const start = camp("{{ form.start_at.html_name }}");
+  const scadenta = camp("{{ form.due_at.html_name }}");
+  const minute = camp("{{ form.reminder_minutes.html_name }}");
+  const chips = form.querySelectorAll(".sarcina-chips [data-minute]");
+
+  const dinIso = (v) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  };
+  const doi = (n) => String(n).padStart(2, "0");
+  const ZILE = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+  const afiseaza = (d) => d ? `${ZILE[d.getDay()]}, ${doi(d.getDate())}.${doi(d.getMonth() + 1)}.${d.getFullYear()}, ${doi(d.getHours())}:${doi(d.getMinutes())}` : "—";
+  const durata = (min) => {
+    if (min === 0) return "la scadență";
+    if (min % 1440 === 0) return `cu ${min / 1440} ${min === 1440 ? "zi" : "zile"} înainte`;
+    if (min % 60 === 0) return `cu ${min / 60} ${min === 60 ? "oră" : "ore"} înainte`;
+    return `cu ${min} min înainte`;
+  };
+  const ramas = (d) => {
+    const diff = d - new Date();
+    const abs = Math.abs(diff);
+    const zile = Math.floor(abs / 864e5), ore = Math.floor((abs % 864e5) / 36e5), min = Math.round((abs % 36e5) / 6e4);
+    const text = zile ? `${zile} ${zile === 1 ? "zi" : "zile"}${ore ? ` și ${ore} ${ore === 1 ? "oră" : "ore"}` : ""}` : ore ? `${ore} ${ore === 1 ? "oră" : "ore"}${min ? ` și ${min} min` : ""}` : `${min} min`;
+    return diff < 0 ? `a trecut acum ${text}` : `peste ${text}`;
+  };
+
+  const actualizeaza = () => {
+    document.getElementById("rezumat-titlu").textContent = titlu.value.trim() || "Sarcină fără titlu";
+    const s = dinIso(start.value), d = dinIso(scadenta.value);
+    document.getElementById("rezumat-start").textContent = afiseaza(s);
+    document.getElementById("rezumat-scadenta").textContent = afiseaza(d);
+    const elRamas = document.getElementById("rezumat-ramas");
+    elRamas.textContent = d ? ramas(d) : "—";
+    elRamas.classList.toggle("depasit", !!d && d < new Date());
+    const valoare = minute.value === "" ? null : Math.max(0, parseInt(minute.value, 10) || 0);
+    chips.forEach((c) => c.classList.toggle("aleasa", c.dataset.minute === (valoare === null ? "" : String(valoare))));
+    const memento = document.getElementById("rezumat-memento");
+    if (!d) {
+      memento.textContent = "fără scadență, nu se trimite";
+      memento.classList.add("muted");
+    } else {
+      const m = valoare === null ? implicit : valoare;
+      const cand = new Date(d.getTime() - m * 6e4);
+      memento.textContent = `${afiseaza(cand)} (${durata(m)})`;
+      memento.classList.remove("muted");
+    }
+    const eroare = document.getElementById("rezumat-eroare");
+    if (s && d && s > d) {
+      if (!eroare) {
+        const p = document.createElement("p");
+        p.id = "rezumat-eroare";
+        p.className = "sarcina-avertisment";
+        p.textContent = "Data de început e după scadență.";
+        document.querySelector(".sarcina-rezumat-lista").after(p);
+      }
+    } else if (eroare) eroare.remove();
+  };
+
+  chips.forEach((c) => c.addEventListener("click", () => {
+    minute.value = c.dataset.minute;
+    actualizeaza();
+  }));
+  [titlu, minute].forEach((el) => el.addEventListener("input", actualizeaza));
+  [start, scadenta].forEach((el) => el.addEventListener("change", actualizeaza));
+  // validarea titlului fără mesajele browserului (formularul are novalidate)
+  form.addEventListener("submit", (e) => {
+    if (!titlu.value.trim()) {
+      e.preventDefault();
+      titlu.classList.add("invalid");
+      titlu.focus();
+    }
+  });
+  titlu.addEventListener("input", () => titlu.classList.remove("invalid"));
+  actualizeaza();
+})();
+</script>
+{% endblock %}

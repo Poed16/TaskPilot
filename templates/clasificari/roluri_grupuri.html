@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Roluri și grupuri - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>Roluri și grupuri</h1>
+    <p class="muted">
+      Pentru Evidență. Un <strong>rol</strong> este un set de drepturi (vizualizarea e inclusă mereu); un
+      <strong>grup</strong> adună utilizatori care primesc împreună un rol pe o unitate. Rolurile și grupurile
+      se dau pe unități din pagina <a class="link" href="{% url 'evidenta_acces' %}">Acces pe unități</a>.
+    </p>
+  </div>
+  <div class="actions">
+    {% if fila == "grupuri" %}
+      <a class="btn" href="{% url 'evidenta_grup_nou' %}">+ Grup</a>
+    {% else %}
+      <a class="btn" href="{% url 'evidenta_rol_nou' %}">+ Rol</a>
+    {% endif %}
+  </div>
+</div>
+
+<nav class="file-tab">
+  <a class="{% if fila != 'grupuri' %}activ{% endif %}" href="{% url 'evidenta_roluri' %}">Roluri <span>{{ roluri|length }}</span></a>
+  <a class="{% if fila == 'grupuri' %}activ{% endif %}" href="{% url 'evidenta_grupuri' %}">Grupuri <span>{{ grupuri|length }}</span></a>
+</nav>
+
+<div class="card table-card">
+  <div class="table-scroll">
+  {% if fila == "grupuri" %}
+    <table class="table">
+      <thead><tr><th>Grup</th><th>Membri</th><th>Roluri pe unități</th><th></th></tr></thead>
+      <tbody>
+      {% for g in grupuri %}
+        <tr>
+          <td>
+            <a class="nume-persoana" href="{% url 'evidenta_grup' g.id %}">{{ g.nume }}</a>
+            {% if not g.activ %}<span class="status-chip status-expired">Inactiv</span>{% endif %}
+            {% if g.descriere %}<div class="tiny muted">{{ g.descriere }}</div>{% endif %}
+          </td>
+          <td class="tiny">{% for m in g.membri.all %}{{ m.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">fără membri</span>{% endfor %}</td>
+          <td class="tiny">{% for a in g.accese.all %}<div><a class="link" href="{% url 'evidenta_acces' %}?unitate={{ a.unitate_id }}">{{ a.unitate.denumire }}</a>: <strong>{{ a.rol }}</strong></div>{% empty %}<span class="muted">niciunul</span>{% endfor %}</td>
+          <td class="right">
+            <form method="post" style="display:inline">{% csrf_token %}
+              <input type="hidden" name="sterge_grup" value="{{ g.id }}">
+              <button class="link danger permission-delete" type="submit">Șterge</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="muted">Nu există grupuri. Un grup e util când mai mulți oameni au același rol pe aceeași unitate (ex. „Compania 1 - evidență”).</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <table class="table">
+      <thead><tr><th>Rol</th><th>Drepturi</th><th>Folosit de</th><th></th></tr></thead>
+      <tbody>
+      {% for rol in roluri %}
+        <tr>
+          <td>
+            <a class="nume-persoana" href="{% url 'evidenta_rol' rol.id %}">{{ rol.nume }}</a>{% if rol.predefinit %} <span class="tiny muted">(predefinit)</span>{% endif %}
+            {% if rol.descriere %}<div class="tiny muted">{{ rol.descriere }}</div>{% endif %}
+          </td>
+          <td>{% include "clasificari/_drepturi_rol.html" %}</td>
+          <td class="tiny">{{ rol.nr_useri }} utilizatori · {{ rol.nr_grupuri }} grupuri</td>
+          <td class="right">
+            {% if not rol.predefinit %}
+            <form method="post" style="display:inline">{% csrf_token %}
+              <input type="hidden" name="sterge_rol" value="{{ rol.id }}">
+              <button class="link danger permission-delete" type="submit">Șterge</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  </div>
+</div>
+
+{% endblock %}

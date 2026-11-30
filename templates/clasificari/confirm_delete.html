@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ titlu }}{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <h1>{{ titlu }}</h1>
+  <p><strong>{{ obiect }}</strong></p>
+  <p class="muted">{{ mesaj }}</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button class="btn danger" type="submit">Confirmă ștergerea</button>
+      <a class="btn ghost" href="{% url 'unitate_evidenta' unitate.id %}">Renunță</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

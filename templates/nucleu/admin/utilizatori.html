@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Utilizatori - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>Utilizatori</h1>
+    <p class="muted">Toți utilizatorii și drepturile lor. Deschide un utilizator pentru a-i schimba contul, rolul de administrator și accesul în fiecare modul.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'admin_utilizator_nou' %}">+ Utilizator</a>
+  </div>
+</div>
+
+<div class="workspace-toolbar card">
+  <form method="get" class="filter-row">
+    <div class="filter-grow">
+      <label for="q">Caută</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Utilizator, nume, email">
+    </div>
+    <div>
+      <label for="filtru">Arată</label>
+      <select id="filtru" name="filtru" data-trimite-la-schimbare>
+        <option value="" {% if not filtru %}selected{% endif %}>Toți</option>
+        <option value="admin" {% if filtru == "admin" %}selected{% endif %}>Administratori</option>
+        <option value="inactivi" {% if filtru == "inactivi" %}selected{% endif %}>Conturi dezactivate</option>
+      </select>
+    </div>
+    <div class="filter-button"><button class="btn" type="submit">Caută</button></div>
+  </form>
+</div>
+
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Utilizator</th>
+          <th>Email</th>
+          <th>Stare</th>
+          {% for m in module %}<th>{{ m }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in randuri %}
+        <tr class="rand-clic" data-href="{% url 'admin_utilizator' r.user.id %}">
+          <td>
+            <a class="nume-persoana" href="{% url 'admin_utilizator' r.user.id %}">{{ r.user.username }}</a>
+            {% if r.user.get_full_name %}<div class="tiny muted">{{ r.user.get_full_name }}</div>{% endif %}
+          </td>
+          <td class="tiny">{{ r.email|default:"-" }}</td>
+          <td>
+            {% if not r.user.is_active %}<span class="status-chip status-expired">Dezactivat</span>{% endif %}
+            {% if r.admin %}<span class="status-chip status-atentie">Admin</span>{% endif %}
+            {% if r.user.is_active and not r.admin %}<span class="status-chip status-ok">Activ</span>{% endif %}
+          </td>
+          {% for nume, rezumat in r.module %}<td class="tiny">{{ rezumat|default:"-" }}</td>{% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="muted">Niciun utilizator găsit.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

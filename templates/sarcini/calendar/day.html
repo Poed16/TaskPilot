@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ titlu_zi }} - TaskPilot{% endblock %}
+{% block eyebrow %}SARCINI{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker"><a class="link" href="{% url 'calendar_month' year month %}">Calendar</a>{% if este_azi %} · azi{% endif %}</div>
+    <h1>{{ titlu_zi }}</h1>
+    <p class="muted">
+      {% with n=tasks_due|length %}{% if n %}{{ n }} {% if n == 1 %}sarcină cu scadență{% else %}sarcini cu scadență{% endif %}{% else %}Nicio scadență{% endif %}{% endwith %}{% if tasks_start %} · {{ tasks_start|length }} {% if tasks_start|length == 1 %}începe{% else %}încep{% endif %} în această zi{% endif %}.
+    </p>
+  </div>
+  <div class="actions">
+    <div class="cal-nav">
+      <a class="cal-nav-btn" href="{% url 'calendar_day' prev.year prev.month prev.day %}" aria-label="Ziua anterioară">‹</a>
+      <a class="cal-nav-luna" href="{% url 'calendar_month' year month %}">Luna</a>
+      <a class="cal-nav-btn" href="{% url 'calendar_day' next.year next.month next.day %}" aria-label="Ziua următoare">›</a>
+    </div>
+    <a class="btn" href="{% url 'task_create' %}?date={{ day_date|date:'Y-m-d' }}">+ Sarcină</a>
+  </div>
+</div>
+
+
+<section class="card zi-sectiune">
+  <div class="module-kicker">SCADENȚE</div>
+  <div class="zi-cronologie">
+    {% for t in tasks_due %}
+      <a class="zi-sarcina{% if t.status == 'OPEN' and t.due_at < acum %} depasita{% endif %} stare-{{ t.status|lower }}" href="{% url 'task_edit' t.id %}">
+        <span class="zi-ora">{{ t.due_at|date:"H:i" }}</span>
+        <span class="zi-corp">
+          <strong>{{ t.title }}</strong>
+          <span class="zi-detalii">
+            {% if t.user_id != user.id %}de la {{ t.user.username }} · {% endif %}
+            {% if t.start_at %}începe {{ t.start_at|date:"d.m H:i" }} · {% endif %}
+            memento {% if t.reminder_minutes is not None %}{{ t.reminder_minutes }} min{% else %}{{ user.profile.default_reminder_minutes }} min{% endif %} înainte
+          </span>
+          {% if t.description %}<span class="zi-descriere">{{ t.description|truncatechars:160 }}</span>{% endif %}
+        </span>
+        <span class="zi-stare">
+          {% if t.status == 'OPEN' and t.due_at < acum %}<span class="status-chip status-critical">Depășită</span>
+          {% elif t.status == 'DONE' %}<span class="status-chip status-ok">Finalizat</span>
+          {% elif t.status == 'CANCELED' %}<span class="status-chip status-expired">Anulat</span>
+          {% else %}<span class="status-chip">Deschis</span>{% endif %}
+        </span>
+      </a>
+    {% empty %}
+      <div class="zi-gol">
+        <p class="muted">Nicio sarcină cu scadență în această zi.</p>
+        <a class="btn ghost" href="{% url 'task_create' %}?date={{ day_date|date:'Y-m-d' }}">+ Adaugă una</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if tasks_start %}
+<section class="card zi-sectiune card-urmator">
+  <div class="module-kicker">ÎNCEP ÎN ACEASTĂ ZI</div>
+  <div class="zi-cronologie">
+    {% for t in tasks_start %}
+      <a class="zi-sarcina stare-{{ t.status|lower }}" href="{% url 'task_edit' t.id %}">
+        <span class="zi-ora">{{ t.start_at|date:"H:i" }}</span>
+        <span class="zi-corp">
+          <strong>{{ t.title }}</strong>
+          <span class="zi-detalii">
+            {% if t.user_id != user.id %}de la {{ t.user.username }} · {% endif %}
+            scadență {% if t.due_at %}{{ t.due_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}
+          </span>
+        </span>
+        <span class="zi-stare"><span class="status-chip">{{ t.get_status_display }}</span></span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

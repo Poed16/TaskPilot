@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Profil - TaskPilot{% endblock %}
+{% block eyebrow %}CONT{% endblock %}
+{% block page_title %}Profil{% endblock %}
+{% block content %}
+
+<div class="profile-grid">
+  <div class="card">
+    <h1>Profil TaskPilot</h1>
+    <p><b>Utilizator:</b> {{ user.username }}</p>
+    <p><b>Email:</b> {{ user.email|default:"-" }}</p>
+    <hr>
+    <p><b>Total sarcini:</b> {{ total }}</p>
+    <p><b>Deschise:</b> {{ open_cnt }}</p>
+    <p><b>Finalizate:</b> {{ done_cnt }}</p>
+    <p><b>Mementouri în așteptare:</b> {{ pending_notifs }}</p>
+    <hr>
+    <p class="muted">Setările tale de notificare sunt în pagina <a href="{% url 'settings' %}">Setări</a>.</p>
+  </div>
+
+  {% for p in personal_records %}
+  <div class="card profile-person-card">
+    <div class="module-kicker">DATE ASOCIATE DIN EVIDENȚĂ</div>
+    <h2>{{ p.nume_afisat }}</h2>
+    <p class="muted">{{ p.unitate.denumire }}</p>
+
+    {# aceeași împărțire ca în evidență: date personale, licență, certificat #}
+    <div class="profile-section">
+      <h3>Date personale</h3>
+      <div class="profile-data-grid">
+        <div><span>Grad</span><strong>{{ p.grad|default:"-" }}</strong></div>
+        <div><span>Promoția</span><strong>{{ p.promotia|default:"-" }}</strong></div>
+        <div><span>Specialitatea militară</span><strong>{{ p.specialitatea_militara|default:"-" }}</strong></div>
+        <div><span>Funcția</span><strong>{{ p.functie|default:"-" }}</strong></div>
+        <div class="form-field-wide"><span>Vechimea în activitatea aeronautică</span><strong>{{ p.vechime_activitate_aeronautica|default:"-" }}</strong></div>
+        <div><span>Email notificări</span><strong>{{ p.email_notificari|default:user.email|default:"-" }}</strong></div>
+        <div><span>Notificare expirare</span><strong>{{ p.zile_notificare_expirare }} zile înainte</strong></div>
+      </div>
+    </div>
+
+    {% if p.date_suplimentare %}
+    <div class="profile-custom-data">
+      <h3>Date suplimentare</h3>
+      <div class="profile-data-grid">
+        {% for key, value in p.date_suplimentare.items %}
+          <div><span>{{ key }}</span><strong>{{ value|default:"-" }}</strong></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="profile-section profile-certificates">
+      <h3>Certificat de atestare</h3>
+      {% for c in p.clasificari.all %}
+      <div class="profile-certificate profile-certificate-detailed">
+        <div class="profile-certificate-title">
+          <strong>{{ c.numar_certificat|default:"Certificat" }}</strong>
+          {% if c.data_expirare %}
+            {% if c.zile_ramase < 0 %}
+              <span class="status-chip status-expired">Expirat</span>
+            {% elif c.zile_ramase == 0 %}
+              <span class="status-chip status-critical">Expiră astăzi</span>
+            {% else %}
+              <span class="status-chip status-{{ c.stare_expirare }}">{{ c.zile_ramase }} zile</span>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <div class="profile-data-grid">
+          <div><span>Data emiterii</span><strong>{% if c.data_emitere %}{{ c.data_emitere|date:"d.m.Y" }}{% else %}-{% endif %}</strong></div>
+          <div><span>Valabilitate certificat</span><strong>{% if c.data_expirare %}{{ c.data_expirare|date:"d.m.Y" }}{% else %}-{% endif %}</strong></div>
+          <div><span>Specialitatea deținută</span><strong>{{ c.specialitatea_detinuta|default:"-" }}</strong></div>
+          <div><span>Clasa deținută și data</span><strong>{{ c.clasa_detinuta_data|default:"-" }}</strong></div>
+          <div><span>Clasa propusă</span><strong>{{ c.clasa_propusa|default:"-" }}</strong></div>
+          <div><span>Nr. zile activități aeronautice</span><strong>{{ c.nr_zile_activitati_aeronautice|default:"-" }}</strong></div>
+          <div><span>Rezultatul ultimei verificări</span><strong>{{ c.rezultat_ultima_verificare|default:"-" }}</strong></div>
+          <div><span>Propunerea comisiei</span><strong>{{ c.propunerea_comisiei|default:"-" }}</strong></div>
+          <div class="form-field-wide"><span>Observații</span><strong>{{ c.observatii|default:"-"|linebreaksbr }}</strong></div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">Niciun certificat înregistrat.</p>
+      {% endfor %}
+    </div>
+
+    <div class="profile-section">
+      <h3>Licență</h3>
+      {% if p.are_licenta %}
+      <div class="profile-data-grid">
+        <div><span>Data susținere probă teoretică</span><strong>{{ p.data_sustinere_proba_teoretica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Valabilitate probă teoretică</span><strong>{{ p.valabilitate_proba_teoretica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Nr. înregistrare P.V. al probei teoretice</span><strong>{{ p.nr_pv_proba_teoretica|default:"-" }}</strong></div>
+        <div><span>Data susținere probă practică</span><strong>{{ p.data_sustinere_proba_practica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Valabilitate probă practică</span><strong>{{ p.valabilitate_proba_practica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Nr. înregistrare al P.V. al probei practice</span><strong>{{ p.nr_pv_proba_practica|default:"-" }}</strong></div>
+      </div>
+      {% else %}
+      <p class="muted">Fără licență.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="card profile-person-card">
+    <div class="module-kicker">DATE ASOCIATE DIN EVIDENȚĂ</div>
+    <h2>Nicio persoană asociată</h2>
+    <p class="muted">Contul tău TaskPilot nu este asociat momentan unei persoane din modulul Evidență.</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

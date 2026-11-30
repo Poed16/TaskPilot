@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verificari:
+    name: Lint + teste
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Dependențe
+        run: |
+          sudo apt-get install -y --no-install-recommends unixodbc
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock --group dev
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Migrări sincronizate cu modelele
+        run: python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.verificare
+      - name: Teste
+        run: coverage run -m pytest && coverage report
+
+  pachet:
+    name: Pachet offline (la tag v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verificari
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Mediu
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements.lock --group dev
+      - name: Construire pachet
+        run: .\scripts\build-bundle.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskpilot-offline
+          path: dist/*.zip

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}{{ document.get_tip_display }} · TaskPilot{% endblock %}
+{% block eyebrow %}CONTABILITATE{% endblock %}
+{% block page_title %}{{ document.get_tip_display }}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">{{ document.tip }}</div>
+    <h1>{{ document.nume_document|default:document.get_tip_display }}</h1>
+    <p class="muted">
+      {{ document.unitate }}{% if document.gestiune %} · {{ document.gestiune }}{% endif %}{% if document.data_document %} · {{ document.data_document|date:'d.m.Y' }}{% endif %}
+    </p>
+  </div>
+
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'contabilitate:list' %}">Documente</a>
+    {% if document.stare == 'CIORNA' and poate_modifica %}
+      <a class="btn ghost" href="{% url 'contabilitate:edit' document.pk %}">Editează</a>
+    {% endif %}
+    {% if poate_sterge %}
+      <form method="post" action="{% url 'contabilitate:delete' document.pk %}" style="display:inline">
+        {% csrf_token %}
+        <button class="btn ghost danger" type="submit"
+                data-confirma="Ciorna se șterge definitiv, cu toate pozițiile ei. Acțiunea nu poate fi anulată."
+                data-confirma-titlu="Ștergi ciorna „{{ document.nume_document|default:document.get_tip_display }}”?"
+                data-confirma-buton="Șterge ciorna" data-confirma-tip="pericol">Șterge ciorna</button>
+      </form>
+    {% endif %}
+    {% if document.stare == 'INREGISTRAT' %}
+      <a class="btn" href="{% url 'contabilitate:export' document.pk %}">Export Excel</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if document.stare == 'INREGISTRAT' %}
+<section class="card accounting-registration-card">
+  <div>
+    <div class="module-kicker">ÎNREGISTRAT</div>
+    <div class="accounting-big-number">Nr. {{ document.inregistrare.numar }}</div>
+    <p class="muted">
+      Atribuit la {{ document.inregistrare.data_ora|date:'d.m.Y H:i:s' }}
+      de {{ document.inregistrare.operator.username }}.
+    </p>
+  </div>
+  <span class="status-chip status-ok">Definitiv</span>
+</section>
+{% else %}
+<section class="card accounting-registration-card accounting-registration-pending">
+  <div>
+    <div class="module-kicker">CIORNĂ</div>
+    <h2>Documentul nu are încă număr de înregistrare</h2>
+    <p class="muted">
+      După înregistrare, numărul este atribuit cronologic și documentul devine nemodificabil.
+    </p>
+  </div>
+  {% if poate_modifica %}
+    <form method="post" action="{% url 'contabilitate:register' document.pk %}">
+      {% csrf_token %}
+      <button class="btn" type="submit"
+              data-confirma="Documentul primește următorul număr din registru. După înregistrare nu mai poate fi modificat sau șters."
+              data-confirma-titlu="Înregistrezi documentul?"
+              data-confirma-buton="Înregistrează definitiv"
+              data-confirma-sablon="confirmare-inregistrare">
+        Înregistrează și atribuie număr
+      </button>
+    </form>
+    <template id="confirmare-inregistrare">
+      <div class="confirmare-numar">
+        <span>Număr de înregistrare</span>
+        <strong>Nr. {{ numar_urmator }}</strong>
+        <small>următorul liber acum; se confirmă la înregistrare</small>
+      </div>
+      <dl class="confirmare-rezumat">
+        <div><dt>Document</dt><dd>{{ document.tip }} · {{ document.nume_document|default:"fără nume" }}</dd></div>
+        <div><dt>Unitate</dt><dd>{{ document.unitate_ref|default:document.unitate }}{% if document.gestiune %} · {{ document.gestiune }}{% endif %}</dd></div>
+        <div><dt>Data documentului</dt><dd>{{ document.data_document|date:"d.m.Y"|default:"necompletată" }}</dd></div>
+        <div><dt>Poziții</dt><dd>{{ document.pozitii|length }}</dd></div>
+      </dl>
+      {% if not document.pozitii %}
+        <p class="confirmare-blocat" data-blocheaza>Documentul nu are nicio poziție. Adaugă cel puțin una (Editează), apoi înregistrează-l.</p>
+      {% endif %}
+    </template>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card accounting-card">
+  <div class="accounting-section-head">
+    <div>
+      <div class="module-kicker">DATE DOCUMENT</div>
+      <h2>Antet</h2>
+    </div>
+  </div>
+
+  <dl class="accounting-details">
+    <div>
+      <dt>Data documentului</dt>
+      <dd>{{ document.data_document|date:'d.m.Y'|default:"—" }}</dd>
+    </div>
+    <div>
+      <dt>Nume document</dt>
+      <dd>{{ document.nume_document|default:"—" }}</dd>
+    </div>
+    <div>
+      <dt>Unitatea</dt>
+      <dd>{{ document.unitate }}</dd>
+    </div>
+    <div>
+      <dt>Gestiune</dt>
+      <dd>{{ document.gestiune|default:"—" }}</dd>
+    </div>
+    {% for key, label in schema.header %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>
+          {% for field, value in document.antet.items %}
+            {% if field == key %}{{ value|default:'—'|linebreaksbr }}{% endif %}
+          {% endfor %}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="card accounting-card">
+  <div class="accounting-section-head">
+    <div>
+      <div class="module-kicker">POZIȚII</div>
+      <h2>{{ document.pozitii|length }} poziții</h2>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table class="table accounting-detail-table">
+      <thead>
+        <tr>
+          <th>Nr.</th>
+          {% for key, label, kind in schema.items %}<th>{{ label }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for line in document.pozitii %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          {% for key, label, kind in schema.items %}
+            <td>
+              {% for field, value in line.items %}
+                {% if field == key %}{{ value|default:'—' }}{% endif %}
+              {% endfor %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

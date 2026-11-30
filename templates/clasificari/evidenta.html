@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Personal - {{ unitate.denumire }}{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}{{ unitate.denumire }}{% endblock %}
+{% block content %}
+
+<div class="evidence-layout">
+  <aside class="evidence-tree card">
+    <div class="evidence-tree-head">
+      <div>
+        <div class="module-kicker">STRUCTURĂ</div>
+        <h2>Unități</h2>
+      </div>
+    </div>
+
+    <div class="evidence-tree-list">
+      {% for row in unitati_rows %}
+        {% if row.doar_structura %}
+        {# unitate de deasupra, fără acces: apare doar ca să se vadă încadrarea #}
+        <div class="tree-node tree-node-structura" style="--tree-level: {{ row.nivel }};" title="Fără acces la această unitate">
+          <span class="tree-branch">▾</span>
+          <span class="tree-node-main">
+            <strong>{{ row.unitate.denumire }}</strong>
+            {% if row.unitate.indicativ %}<small>{{ row.unitate.indicativ }}</small>{% endif %}
+          </span>
+        </div>
+        {% else %}
+        <a class="tree-node {% if row.selected %}selected{% endif %}"
+           href="{% url 'unitate_evidenta' row.unitate.id %}"
+           style="--tree-level: {{ row.nivel }};">
+          <span class="tree-branch">{% if row.has_children %}▾{% else %}•{% endif %}</span>
+          <span class="tree-node-main">
+            <strong>{{ row.unitate.denumire }}</strong>
+            {% if row.unitate.indicativ %}<small>{{ row.unitate.indicativ }}</small>{% endif %}
+          </span>
+        </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="evidence-workspace">
+    <div class="evidence-header">
+      <div>
+        <div class="module-kicker">PERSONAL</div>
+        <h1>{{ unitate.denumire }}</h1>
+        <p class="muted">
+          {% if unitate.parinte %}
+            {{ unitate.parinte.denumire }} / {{ unitate.denumire }}
+          {% else %}
+            Evidență agregată pentru unitate și subunitățile sale
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="actions evidence-header-actions">
+        {% if drepturi.adauga %}<a class="btn" href="{% url 'persoana_create' unitate.id %}">+ Persoană</a>{% endif %}
+        {% if drepturi.importa %}<a class="btn ghost" href="{% url 'import_clasificari' unitate.id %}">Import Excel</a>{% endif %}
+        {% if drepturi.exporta %}
+        {# exporturile păstrează căutarea/filtrul din pagină: Excelul conține exact ce se vede #}
+        <a class="btn ghost" href="{% url 'export_anul_viitor' unitate.id %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">Export pentru anul viitor</a>
+        <a class="btn ghost" href="{% url 'export_complet' unitate.id %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">Export complet</a>
+        {% endif %}
+        {% if drepturi.gestioneaza_acces %}<a class="btn ghost" href="{% url 'evidenta_acces' %}?unitate={{ unitate.id }}">Acces</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="stats-grid evidence-stats">
+      <div class="stat-card">
+        <div class="muted tiny">Personal activ</div>
+        <div class="stat-value">{{ total_personal }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="muted tiny">Certificate / clasificări</div>
+        <div class="stat-value">{{ total_clasificari }}</div>
+      </div>
+      <div class="stat-card stat-card-interval">
+        {# alegerea intervalului filtrează și tabelul (același filtru ca „Valabilitate”) #}
+        <form method="get" class="stat-interval">
+          {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+          <label class="muted tiny" for="interval">Expiră în</label>
+          <select id="interval" name="expirare" data-trimite-la-schimbare>
+            {% for zile in intervale %}
+            <option value="{{ zile }}" {% if zile == interval %}selected{% endif %}>{{ zile }} zile</option>
+            {% endfor %}
+          </select>
+        </form>
+        <div class="stat-value">{{ expira_in_interval }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="muted tiny">Expirate</div>
+        <div class="stat-value">{{ expirate }}</div>
+      </div>
+    </div>
+
+    <div class="workspace-toolbar card">
+      <form method="get" class="filter-row">
+        <div class="filter-grow">
+          <label for="q">Caută în personal</label>
+          <input id="q" name="q" value="{{ q }}" placeholder="Nume, grad, funcție, certificat, specialitate, clasă">
+        </div>
+        <div>
+          <label for="expirare">Valabilitate</label>
+          <select id="expirare" name="expirare">
+            <option value="" {% if not expirare %}selected{% endif %}>Toate</option>
+            {% for zile in intervale %}
+            <option value="{{ zile }}" {% if expirare == zile|stringformat:"d" %}selected{% endif %}>Expiră în {{ zile }} zile</option>
+            {% endfor %}
+            <option value="expirate" {% if expirare == "expirate" %}selected{% endif %}>Expirate</option>
+          </select>
+        </div>
+        <div class="filter-button"><button class="btn" type="submit">Filtrează</button></div>
+        {% if q or expirare %}
+        <div class="filter-button"><a class="btn ghost" href=".">Resetează</a></div>
+        {% endif %}
+      </form>
+    </div>
+
+    <div class="card table-card workspace-table-card">
+      <div class="table-scroll table-scroll-sticky">
+        <table class="table evidenta-table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="col-ingusta">Nr. Crt.</th>
+              <th rowspan="2">Număr certificat</th>
+              <th rowspan="2" class="col-nume">Grad nume, prenumele tatălui, prenumele</th>
+              <th rowspan="2">Promoția</th>
+              <th rowspan="2">Specialitatea militară</th>
+              <th rowspan="2" class="col-lata">Funcția pe care este încadrat</th>
+              <th rowspan="2" class="col-lata">Vechimea în activitatea aeronautică</th>
+              <th rowspan="2">Valabilitatea certificatului de atestare a calificărilor și specializărilor</th>
+              <th rowspan="2" class="col-lata">Specialitatea deținută</th>
+              <th colspan="2" class="th-grup">Clasa</th>
+              <th rowspan="2">Nr. zile activități aeronautice desfășurate</th>
+              <th rowspan="2">Rezultate la ultima verificare</th>
+              <th rowspan="2">Propunerea comisiei</th>
+              <th rowspan="2" class="col-lata">Observații</th>
+              <th colspan="6" class="th-grup">Licență</th>
+            </tr>
+            <tr>
+              <th class="col-lata">deținută și data de aplicare a acesteia</th>
+              <th>pentru care este propus</th>
+              <th>Data susținere probă teoretică</th>
+              <th>Valabilitate probă teoretică</th>
+              <th>Nr. înregistrare P.V. al probei teoretice</th>
+              <th>Data susținere probă practică</th>
+              <th>Valabilitate probă practică</th>
+              <th>Nr. înregistrare al P.V. al probei practice</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for grup in grupuri %}
+            {% if arata_grupuri %}
+            <tr class="grup-rand">
+              <th colspan="21" scope="colgroup">
+                <span class="grup-titlu">{{ grup.unitate.denumire }}</span>
+                <span class="grup-numar">{{ grup.randuri|length }}</span>
+              </th>
+            </tr>
+            {% endif %}
+            {% for row in grup.randuri %}
+            {% with p=row.persoana %}
+            <tr class="rand-clic" data-href="{% url 'persoana_detail' p.id %}">
+              <td>{{ row.nr }}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.numar_certificat|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td><a class="nume-persoana" href="{% url 'persoana_detail' p.id %}">{{ p.nume_afisat }}</a></td>
+              <td>{{ p.promotia|default:"-" }}</td>
+              <td>{{ p.specialitatea_militara|default:"-" }}</td>
+              <td>{{ p.functie|default:"-" }}</td>
+              <td>{{ p.vechime_activitate_aeronautica|default:"-"|linebreaksbr }}</td>
+              <td>
+                {% for c in row.clasificari %}
+                  <div class="stacked-value">
+                    {% if c.data_expirare %}
+                      <strong>{{ c.data_expirare|date:"d.m.Y" }}</strong>
+                      {% if c.zile_ramase < 0 %}
+                        <span class="status-chip status-expired">Expirat</span>
+                      {% elif c.zile_ramase == 0 %}
+                        <span class="status-chip status-critical">Astăzi</span>
+                      {% else %}
+                        <span class="status-chip status-{{ c.stare_expirare }}">{{ c.zile_ramase }} zile</span>
+                      {% endif %}
+                    {% else %}-{% endif %}
+                  </div>
+                {% empty %}-{% endfor %}
+              </td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.specialitatea_detinuta|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.clasa_detinuta_data|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.clasa_propusa|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.nr_zile_activitati_aeronautice|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.rezultat_ultima_verificare|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.propunerea_comisiei|default:"-" }}</div>{% empty %}-{% endfor %}</td>
+              <td>{% for c in row.clasificari %}<div class="stacked-value">{{ c.observatii|default:"-"|linebreaksbr }}</div>{% empty %}-{% endfor %}</td>
+              <td>{{ p.data_sustinere_proba_teoretica|date:"d.m.Y"|default:"-" }}</td>
+              <td>{{ p.valabilitate_proba_teoretica|date:"d.m.Y"|default:"-" }}</td>
+              <td>{{ p.nr_pv_proba_teoretica|default:"-" }}</td>
+              <td>{{ p.data_sustinere_proba_practica|date:"d.m.Y"|default:"-" }}</td>
+              <td>{{ p.valabilitate_proba_practica|date:"d.m.Y"|default:"-" }}</td>
+              <td>{{ p.nr_pv_proba_practica|default:"-" }}</td>
+            </tr>
+            {% endwith %}
+            {% endfor %}
+          {% empty %}
+            <tr>
+              <td colspan="21" class="muted">Nu există persoane pentru selecția curentă.</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% endblock %}

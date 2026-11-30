@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Partajare - TaskPilot{% endblock %}
+{% block eyebrow %}SARCINI{% endblock %}
+{% block page_title %}Partajare sarcină{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Partajare sarcină</h1>
+    <p class="muted">Poți partaja către utilizatori individuali sau către un grup TaskPilot.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'tasks' %}">Înapoi la Sarcini</a>
+    <a class="btn" href="{% url 'task_edit' task.id %}">Editează sarcina</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>{{ task.title }}</h2>
+  <p class="muted tiny">Owner: {{ task.user.username }}</p>
+
+  <div class="share-grid">
+    <form method="post" class="share-box">
+      {% csrf_token %}
+      <h3>Utilizator individual</h3>
+      {{ form.username.label_tag }}
+      {{ form.username }}
+      <button class="btn" type="submit">Adaugă utilizator</button>
+    </form>
+
+    <form method="post" class="share-box">
+      {% csrf_token %}
+      <h3>Grup TaskPilot</h3>
+      {{ group_form.group.label_tag }}
+      {{ group_form.group }}
+      <button class="btn" type="submit">Adaugă grup</button>
+    </form>
+  </div>
+
+  <hr>
+
+  <h3>Utilizatori partajați direct</h3>
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>Username</th><th>Adăugat</th><th class="right">Acțiuni</th></tr></thead>
+      <tbody>
+        {% for s in shares %}
+        <tr>
+          <td>{{ s.user.username }}</td>
+          <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+          <td class="right">
+            <form method="post" style="display:inline">
+              {% csrf_token %}
+              <input type="hidden" name="remove_user_id" value="{{ s.user.id }}"/>
+              <button class="btn ghost danger" type="submit">Elimină</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="muted">Niciun utilizator partajat direct.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="share-section-title">Grupuri partajate</h3>
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>Grup</th><th>Membri</th><th>Adăugat</th><th class="right">Acțiuni</th></tr></thead>
+      <tbody>
+        {% for s in group_shares %}
+        <tr>
+          <td><strong>{{ s.group.name }}</strong></td>
+          <td>
+            {% for membership in s.group.memberships.all %}
+              <span class="status-chip">{{ membership.user.username }}</span>
+            {% empty %}
+              <span class="muted">Fără membri</span>
+            {% endfor %}
+          </td>
+          <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+          <td class="right">
+            <form method="post" style="display:inline">
+              {% csrf_token %}
+              <input type="hidden" name="remove_group_id" value="{{ s.group.id }}"/>
+              <button class="btn ghost danger" type="submit">Elimină</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="muted">Niciun grup partajat.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'create' %}Adaugă licență{% else %}Licență{% endif %} - {{ persoana.nume_afisat }}{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>{% if mode == 'create' %}Adaugă licență{% else %}Modifică licența{% endif %}</h1>
+    <p class="muted">{{ persoana.nume_afisat }} · {{ unitate.denumire }}</p>
+  </div>
+</div>
+
+<div class="card form-card person-form-card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="person-form-grid">
+      {% for field in form %}
+      <div class="form-field">
+        {{ field.label_tag }}{{ field }}
+        {% if field.help_text %}<span class="muted tiny">{{ field.help_text }}</span>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="actions person-form-actions">
+      <button class="btn" type="submit">Salvează</button>
+      <a class="btn ghost" href="{% url 'persoana_detail' persoana.id %}">Renunță</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

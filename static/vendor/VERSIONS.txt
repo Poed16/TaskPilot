@@ -1,0 +1,4 @@
+Vendored for offline use (no CDN). Versions:
+- gsap 3.15.1 (npm, standard no-charge license)
+- lenis 1.3.29 (npm, MIT)
+- Poppins via @fontsource/poppins 5.3.0 (OFL 1.1), latin + latin-ext, weights 400-700

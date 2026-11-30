@@ -1,0 +1,15 @@
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="jurnal-paginare">
+  {% if pagina.has_previous %}
+    <a class="btn ghost" href="?{% if parametri %}{{ parametri }}&amp;{% endif %}pagina=1">« Prima</a>
+    <a class="btn ghost" href="?{% if parametri %}{{ parametri }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">‹ Înapoi</a>
+  {% endif %}
+  <span class="muted tiny">Pagina {{ pagina.number }} din {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} rând{{ pagina.paginator.count|pluralize:"uri" }}</span>
+  {% if pagina.has_next %}
+    <a class="btn ghost" href="?{% if parametri %}{{ parametri }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Înainte ›</a>
+    <a class="btn ghost" href="?{% if parametri %}{{ parametri }}&amp;{% endif %}pagina={{ pagina.paginator.num_pages }}">Ultima »</a>
+  {% endif %}
+</nav>
+{% elif pagina.paginator.count %}
+<p class="tiny muted jurnal-paginare">{{ pagina.paginator.count }} rând{{ pagina.paginator.count|pluralize:"uri" }}</p>
+{% endif %}

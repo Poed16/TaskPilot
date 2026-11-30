@@ -1,0 +1,50 @@
+{# Secțiunea Contabilitate din Administrare > Utilizatori > <utilizator>. Context: c, cheie #}
+<div class="module-kicker">CONTABILITATE</div>
+<h2>Acces în Contabilitate</h2>
+<p class="muted tiny">
+  Supervizor: tot ce face operatorul, plus Persoane și gestiuni (persoanele și gestiunile unității).
+  Operator: creează, modifică, înregistrează documente și șterge ciorne. Doar vizualizare: vede registrul și exportă.
+</p>
+
+<div class="admin-doua-coloane">
+  <div>
+    <table class="table table-compact">
+      <tbody>
+      {% for a in c.accese %}
+        <tr>
+          <td>{{ a.unitate }}</td>
+          <td><strong>{{ a.get_rol_display }}</strong></td>
+          <td class="right">
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="modul" value="{{ cheie }}">
+              <input type="hidden" name="actiune" value="sterge">
+              <input type="hidden" name="acces" value="{{ a.id }}">
+              <button class="link danger permission-delete" type="submit">Scoate</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td class="muted">Fără acces în Contabilitate.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" class="admin-adauga">
+    {% csrf_token %}
+    <input type="hidden" name="modul" value="{{ cheie }}">
+    <input type="hidden" name="actiune" value="rol">
+    <div class="form-field">
+      <label>Unitate</label>
+      <select name="unitate" required>
+        {% for u in c.unitati %}<option value="{{ u.id }}">{{ u }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label>Rol</label>
+      <select name="rol" required>
+        {% for valoare, eticheta in c.roluri %}<option value="{{ valoare }}" {% if valoare == "OPERATOR" %}selected{% endif %}>{{ eticheta }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Dă rolul</button>
+  </form>
+</div>

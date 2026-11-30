@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Sarcini comune - TaskPilot{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Sarcini comune</h1>
+    <p class="muted">Sarcinile partajate către tine și sarcinile tale cu colaboratori.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'tasks' %}">Înapoi la Sarcini</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="row">
+    <label>Filtru stare</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Toate</option>
+      {% for key,label in statuses %}
+        <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Titlu</th>
+        <th>Owner</th>
+        <th>Începe</th>
+        <th>Scadență</th>
+        <th>Memento</th>
+        <th>Stare</th>
+        <th class="right">Acțiuni</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>{{ t.title }}</td>
+        <td>{{ t.user.username }}</td>
+        <td>{% if t.start_at %}{{ t.start_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+        <td>{% if t.due_at %}{{ t.due_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+        <td>{% if not t.due_at %}-{% elif t.reminder_minutes is not None %}{{ t.reminder_minutes }} min{% else %}{{ user.profile.default_reminder_minutes }} min <span class="muted tiny">(implicit)</span>{% endif %}</td>
+        <td>{{ t.get_status_display }}</td>
+        <td class="right">
+          <a class="link" href="{% url 'task_edit' t.id %}">Editează</a>
+          {% if t.user_id == user.id %}
+            <a class="link" href="{% url 'task_share' t.id %}">Partajare</a>
+            <a class="link danger" href="{% url 'task_delete' t.id %}">Șterge</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="muted">Nu există sarcini comune.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

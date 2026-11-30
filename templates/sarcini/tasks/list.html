@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Sarcini - TaskPilot{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Sarcini</h1>
+    <p class="muted">Sarcinile tale și sarcinile comune.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'task_create' %}">+ Adaugă</a>
+    <a class="btn ghost" href="{% url 'tasks_common' %}">Vezi doar sarcini comune</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="row">
+    <label>Filtru stare</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Toate</option>
+      {% for key,label in statuses %}
+        <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+<br><br>
+<div class="card">
+  <h2>Sarcinile mele</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Titlu</th>
+        <th>Începe</th>
+        <th>Scadență</th>
+        <th>Memento</th>
+        <th>Stare</th>
+        <th class="right">Acțiuni</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in mine_tasks %}
+      <tr>
+        <td>{{ t.title }}</td>
+        <td>{% if t.start_at %}{{ t.start_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+        <td>{% if t.due_at %}{{ t.due_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+        <td>{% if not t.due_at %}-{% elif t.reminder_minutes is not None %}{{ t.reminder_minutes }} min{% else %}{{ user.profile.default_reminder_minutes }} min <span class="muted tiny">(implicit)</span>{% endif %}</td>
+        <td>{{ t.get_status_display }}</td>
+        <td class="right">
+          <a class="link" href="{% url 'task_edit' t.id %}">Editează</a>
+          <a class="link" href="{% url 'task_share' t.id %}">Partajare</a>
+          <a class="link danger" href="{% url 'task_delete' t.id %}">Șterge</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted">Nu există sarcini personale.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<br><br>
+<div class="card">
+  <h2>Sarcini comune</h2>
+  <p class="muted tiny">În această listă apar sarcinile partajate către tine și sarcinile tale care au colaboratori.</p>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Titlu</th>
+        <th>Owner</th>
+        <th>Scadență</th>
+        <th>Memento</th>
+        <th>Stare</th>
+        <th class="right">Acțiuni</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in common_tasks %}
+      <tr>
+        <td>{{ t.title }}</td>
+        <td>{{ t.user.username }}</td>
+        <td>{% if t.due_at %}{{ t.due_at|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+        <td>{% if not t.due_at %}-{% elif t.reminder_minutes is not None %}{{ t.reminder_minutes }} min{% else %}{{ user.profile.default_reminder_minutes }} min <span class="muted tiny">(implicit)</span>{% endif %}</td>
+        <td>{{ t.get_status_display }}</td>
+        <td class="right">
+          <a class="link" href="{% url 'task_edit' t.id %}">Editează</a>
+          {% if t.user_id == user.id %}
+            <a class="link" href="{% url 'task_share' t.id %}">Partajare</a>
+            <a class="link danger" href="{% url 'task_delete' t.id %}">Șterge</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted">Nu există sarcini comune.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

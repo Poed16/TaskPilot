@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Setări aplicație - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>Setări aplicație</h1>
+    <p class="muted">
+      Setări globale, valabile pentru toți utilizatorii. Se aplică imediat (inclusiv serviciul de notificări).
+      {% if setari.modificat_de %}Ultima modificare: {{ setari.modificat_la|date:"d.m.Y H:i" }}, {{ setari.modificat_de.username }}.{% endif %}
+    </p>
+  </div>
+</div>
+
+<form method="post" class="setari-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <div class="card form-card">
+    <div class="module-kicker">EMAIL</div>
+    <h2>Serverul de email (on-premise)</h2>
+    <p class="muted tiny">
+      {% if setari.email_din_aplicatie %}
+        Se folosesc setările de mai jos.
+      {% elif env_host %}
+        Momentan se folosesc setările din fișierul .env de pe server (server: {{ env_host }}). Completând „Server SMTP”, se vor folosi cele de aici.
+      {% else %}
+        Nu este configurat niciun server de email: notificările nu pot fi trimise.
+      {% endif %}
+    </p>
+    <div class="person-form-grid">
+      <div class="form-field">{{ form.email_host.label_tag }}{{ form.email_host }}<span class="muted tiny">{{ form.email_host.help_text }}</span>{{ form.email_host.errors }}</div>
+      <div class="form-field">{{ form.email_port.label_tag }}{{ form.email_port }}{{ form.email_port.errors }}</div>
+      <div class="form-field checkbox-field">{{ form.email_use_tls }}{{ form.email_use_tls.label_tag }}</div>
+      <div class="form-field checkbox-field">{{ form.email_use_ssl }}{{ form.email_use_ssl.label_tag }}{{ form.email_use_ssl.errors }}</div>
+      <div class="form-field">{{ form.email_host_user.label_tag }}{{ form.email_host_user }}<span class="muted tiny">{{ form.email_host_user.help_text }}</span></div>
+      <div class="form-field">
+        {{ form.parola_noua.label_tag }}{{ form.parola_noua }}
+        <span class="muted tiny">
+          {% if are_parola and parola_citibila %}Există o parolă salvată (criptată). {% elif are_parola %}Parola salvată nu mai poate fi citită (cheia serverului s-a schimbat): introduceți-o din nou. {% endif %}{{ form.parola_noua.help_text }}
+        </span>
+        {% if are_parola %}<label class="checkbox-inline">{{ form.sterge_parola }} {{ form.sterge_parola.label }}</label>{% endif %}
+      </div>
+      <div class="form-field">{{ form.default_from_email.label_tag }}{{ form.default_from_email }}<span class="muted tiny">{{ form.default_from_email.help_text }}</span></div>
+      <div class="form-field">{{ form.email_timeout.label_tag }}{{ form.email_timeout }}{{ form.email_timeout.errors }}</div>
+    </div>
+  </div>
+
+  <div class="card form-card">
+    <div class="module-kicker">NOTIFICĂRI</div>
+    <h2>Notificări de expirare</h2>
+    <div class="person-form-grid">
+      <div class="form-field">{{ form.zile_notificare_implicit.label_tag }}{{ form.zile_notificare_implicit }}<span class="muted tiny">{{ form.zile_notificare_implicit.help_text }}</span>{{ form.zile_notificare_implicit.errors }}</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" type="submit" name="actiune" value="salveaza">Salvează</button>
+    <button class="btn ghost" type="submit" name="actiune" value="test">Salvează și trimite un email de test</button>
+  </div>
+</form>
+
+<form method="post" class="setari-form" id="baza-de-date">
+  {% csrf_token %}
+  <input type="hidden" name="sectiune" value="db">
+  <div class="card form-card card-urmator">
+    <div class="module-kicker">BAZA DE DATE</div>
+    <h2>Conexiunea la SQL Server</h2>
+    <p class="muted tiny">
+      Acum aplicația folosește: <strong>{{ db_curenta.host }},{{ db_curenta.port }}</strong>, baza
+      <strong>{{ db_curenta.nume }}</strong>, utilizator <strong>{{ db_curenta.utilizator }}</strong>,
+      {{ db_curenta.driver }}. Valorile se păstrează în <code>{{ db_cale }}</code> și se aplică după
+      repornirea serviciilor TaskPilot (web și notificări). Înainte de salvare conexiunea se testează,
+      iar fișierul vechi se păstrează într-o copie.
+    </p>
+    {% if db_repornire %}
+    <p class="status-chip status-atentie db-repornire">Valori noi salvate în fișier: repornește serviciile TaskPilot ca să se aplice.</p>
+    {% endif %}
+    {{ form_db.non_field_errors }}
+    <div class="person-form-grid">
+      <div class="form-field">{{ form_db.host.label_tag }}{{ form_db.host }}<span class="muted tiny">{{ form_db.host.help_text }}</span>{{ form_db.host.errors }}</div>
+      <div class="form-field">{{ form_db.port.label_tag }}{{ form_db.port }}{{ form_db.port.errors }}</div>
+      <div class="form-field">{{ form_db.nume.label_tag }}{{ form_db.nume }}{{ form_db.nume.errors }}</div>
+      <div class="form-field">{{ form_db.driver.label_tag }}{{ form_db.driver }}{{ form_db.driver.errors }}</div>
+      <div class="form-field">{{ form_db.utilizator.label_tag }}{{ form_db.utilizator }}{{ form_db.utilizator.errors }}</div>
+      <div class="form-field">{{ form_db.parola.label_tag }}{{ form_db.parola }}<span class="muted tiny">{{ form_db.parola.help_text }}</span></div>
+    </div>
+    <label class="bifa-rand bifa-simpla">{{ form_db.salveaza_oricum }}<span>{{ form_db.salveaza_oricum.label }}</span></label>
+    <div class="actions">
+      <button class="btn ghost" type="submit" name="actiune_db" value="testeaza">Testează conexiunea</button>
+      <button class="btn" type="submit" name="actiune_db" value="salveaza">Testează și salvează</button>
+    </div>
+  </div>
+</form>
+
+{% endblock %}

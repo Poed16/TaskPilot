@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ persoana.nume_afisat }} - Evidență{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">
+      {% if persoana.unitate.parinte %}{{ persoana.unitate.parinte.denumire }} / {% endif %}{{ persoana.unitate.denumire }}
+    </div>
+    <h1>{{ persoana.nume_afisat }}</h1>
+    <p class="muted">{{ persoana.functie|default:"Funcție necompletată" }}</p>
+  </div>
+  <div class="actions">
+    {% if drepturi.modifica %}
+      <a class="btn" href="{% url 'persoana_edit' persoana.id %}">Editează persoana</a>
+    {% endif %}
+    <a class="btn ghost" href="{% url 'unitate_evidenta' unitate.id %}">Înapoi la {{ unitate.denumire }}</a>
+  </div>
+</div>
+
+<div class="detaliu-grid">
+
+  <section class="card detaliu-card">
+    <div class="module-kicker">DATE PERSONALE</div>
+    <div class="profile-data-grid">
+      <div><span>Grad</span><strong>{{ persoana.grad|default:"-" }}</strong></div>
+      <div><span>Nume, prenumele tatălui, prenumele</span><strong>{{ persoana.nume_complet }}</strong></div>
+      <div><span>Promoția</span><strong>{{ persoana.promotia|default:"-" }}</strong></div>
+      <div><span>Specialitatea militară</span><strong>{{ persoana.specialitatea_militara|default:"-" }}</strong></div>
+      <div class="form-field-wide"><span>Funcția pe care este încadrat</span><strong>{{ persoana.functie|default:"-" }}</strong></div>
+      <div class="form-field-wide"><span>Vechimea în activitatea aeronautică</span><strong>{{ persoana.vechime_activitate_aeronautica|default:"-"|linebreaksbr }}</strong></div>
+      <div><span>Unitate / subunitate</span><strong>{{ persoana.unitate.denumire }}</strong></div>
+    </div>
+  </section>
+
+  <section class="card detaliu-card">
+    <div class="module-kicker">CONT TASKPILOT ȘI NOTIFICĂRI</div>
+    <div class="profile-data-grid">
+      <div>
+        <span>Cont TaskPilot</span>
+        <strong>
+          {% if persoana.utilizator %}
+            {{ persoana.utilizator.username }}
+            {% if cont_activ %}<span class="status-chip status-ok">Activ</span>{% else %}<span class="status-chip status-expired">Dezactivat</span>{% endif %}
+          {% else %}
+            <span class="muted">Neasociat</span>
+          {% endif %}
+        </strong>
+      </div>
+      <div>
+        <span>Email pentru notificări</span>
+        <strong>
+          {% if email_notificari %}
+            {{ email_notificari }}
+            {% if not persoana.email_notificari %}<span class="muted tiny">(din contul TaskPilot)</span>{% endif %}
+          {% else %}
+            <span class="status-chip status-atentie">Lipsește email</span>
+          {% endif %}
+        </strong>
+      </div>
+      <div><span>Notificare înainte de expirare</span><strong>{{ persoana.zile_notificare_expirare }} zile</strong></div>
+      <div><span>Stare în evidență</span><strong>{% if persoana.activ %}Activ{% else %}Inactiv{% endif %}</strong></div>
+    </div>
+  </section>
+
+  <section class="card detaliu-card detaliu-card-lat">
+    <div class="detaliu-card-head">
+      <div class="module-kicker">CERTIFICAT DE ATESTARE</div>
+      {% if drepturi.modifica %}<a class="btn ghost btn-sm" href="{% url 'clasificare_create' persoana.id %}">+ Certificat</a>{% endif %}
+    </div>
+    {% for c in clasificari %}
+    <div class="profile-certificate profile-certificate-detailed">
+      <div class="profile-certificate-title">
+        <strong>{{ c.numar_certificat|default:"Certificat" }}</strong>
+        {% if c.data_expirare %}
+          {% if c.zile_ramase < 0 %}
+            <span class="status-chip status-expired">Expirat</span>
+          {% elif c.zile_ramase == 0 %}
+            <span class="status-chip status-critical">Expiră astăzi</span>
+          {% else %}
+            <span class="status-chip status-{{ c.stare_expirare }}">{{ c.zile_ramase }} zile</span>
+          {% endif %}
+        {% endif %}
+        {% if drepturi.modifica or drepturi.sterge %}
+        <span class="certificat-actiuni">
+          {% if drepturi.modifica %}<a class="link" href="{% url 'clasificare_edit' c.id %}">Editează</a>{% endif %}
+          {% if drepturi.sterge %}<a class="link danger" href="{% url 'clasificare_delete' c.id %}">Șterge</a>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      <div class="profile-data-grid">
+        <div><span>Valabilitatea certificatului</span><strong>{{ c.data_expirare|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Data emiterii</span><strong>{{ c.data_emitere|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Specialitatea deținută</span><strong>{{ c.specialitatea_detinuta|default:"-" }}</strong></div>
+        <div><span>Clasa deținută și data de aplicare</span><strong>{{ c.clasa_detinuta_data|default:"-" }}</strong></div>
+        <div><span>Clasa pentru care este propus</span><strong>{{ c.clasa_propusa|default:"-" }}</strong></div>
+        <div><span>Nr. zile activități aeronautice desfășurate</span><strong>{{ c.nr_zile_activitati_aeronautice|default:"-" }}</strong></div>
+        <div><span>Rezultate la ultima verificare</span><strong>{{ c.rezultat_ultima_verificare|default:"-" }}</strong></div>
+        <div><span>Propunerea comisiei</span><strong>{{ c.propunerea_comisiei|default:"-" }}</strong></div>
+        <div class="form-field-wide"><span>Observații</span><strong>{{ c.observatii|default:"-"|linebreaksbr }}</strong></div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="muted">Persoana nu are încă niciun certificat.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card detaliu-card detaliu-card-lat">
+    <div class="detaliu-card-head">
+      <div class="module-kicker">LICENȚĂ</div>
+      {% if drepturi.modifica and not persoana.are_licenta %}<a class="btn ghost btn-sm" href="{% url 'persoana_licenta' persoana.id %}">+ Licență</a>{% endif %}
+    </div>
+    {% if persoana.are_licenta %}
+    <div class="profile-certificate profile-certificate-detailed">
+      <div class="profile-certificate-title">
+        <strong>Licență</strong>
+        {% if drepturi.modifica or drepturi.sterge %}
+        <span class="certificat-actiuni">
+          {% if drepturi.modifica %}<a class="link" href="{% url 'persoana_licenta' persoana.id %}">Editează</a>{% endif %}
+          {% if drepturi.sterge %}<a class="link danger" href="{% url 'persoana_licenta_delete' persoana.id %}">Șterge</a>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      <div class="profile-data-grid">
+        <div><span>Data susținere probă teoretică</span><strong>{{ persoana.data_sustinere_proba_teoretica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Valabilitate probă teoretică</span><strong>{{ persoana.valabilitate_proba_teoretica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Nr. înregistrare P.V. al probei teoretice</span><strong>{{ persoana.nr_pv_proba_teoretica|default:"-" }}</strong></div>
+        <div><span>Data susținere probă practică</span><strong>{{ persoana.data_sustinere_proba_practica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Valabilitate probă practică</span><strong>{{ persoana.valabilitate_proba_practica|date:"d.m.Y"|default:"-" }}</strong></div>
+        <div><span>Nr. înregistrare al P.V. al probei practice</span><strong>{{ persoana.nr_pv_proba_practica|default:"-" }}</strong></div>
+      </div>
+    </div>
+    {% else %}
+    <p class="muted">Persoana nu are încă licență.</p>
+    {% endif %}
+  </section>
+
+  {% if persoana.date_suplimentare %}
+  <section class="card detaliu-card">
+    <div class="module-kicker">DATE SUPLIMENTARE</div>
+    <div class="profile-data-grid">
+      {% for key, value in persoana.date_suplimentare.items %}
+        <div><span>{{ key }}</span><strong>{{ value|default:"-" }}</strong></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+
+{% if drepturi.sterge %}
+<div class="detaliu-zona-periculoasa">
+  <a class="btn ghost danger" href="{% url 'persoana_delete' persoana.id %}">Șterge persoana</a>
+  <span class="muted tiny">Se șterg și certificatele și licența ei.</span>
+</div>
+{% endif %}
+
+{% endblock %}

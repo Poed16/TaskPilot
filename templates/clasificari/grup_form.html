@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Grup evidență - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>{% if grup %}{{ grup.nume }}{% else %}Grup nou{% endif %}</h1>
+    <p class="muted">Membrii primesc împreună rolurile grupului pe unități.</p>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-field">{{ form.nume.label_tag }}{{ form.nume }}{{ form.nume.errors }}</div>
+    <div class="form-field">{{ form.descriere.label_tag }}{{ form.descriere }}{{ form.descriere.errors }}</div>
+    <label class="bifa-rand bifa-simpla">{{ form.activ }}<span>Grup activ</span></label>
+    <div class="form-field">
+      <label>Membri</label>
+      <span class="muted tiny">{{ form.membri.help_text }}</span>
+      <div class="lista-bife">
+        {% for bifa in form.membri %}
+        <label class="bifa-rand">{{ bifa.tag }}<span>{{ bifa.choice_label }}</span></label>
+        {% empty %}
+        <span class="muted tiny">Nu există utilizatori activi.</span>
+        {% endfor %}
+      </div>
+      {{ form.membri.errors }}
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Salvează</button>
+      <a class="btn ghost" href="{% url 'evidenta_grupuri' %}">Renunță</a>
+    </div>
+  </form>
+</div>
+
+{% if grup %}
+<div class="card table-card card-urmator">
+  <div class="acces-titlu">
+    <h2>Unde are acces grupul</h2>
+    <p class="muted tiny">Se adaugă sau se scoate din pagina unității, în Acces pe unități.</p>
+  </div>
+  <div class="table-scroll">
+    <table class="table">
+      <tbody>
+      {% for a in accese %}
+        <tr>
+          <td><a class="link" href="{% url 'evidenta_acces' %}?unitate={{ a.unitate_id }}">{{ a.unitate }}</a></td>
+          <td><strong>{{ a.rol }}</strong></td>
+          <td>{% include "clasificari/_drepturi_rol.html" with rol=a.rol %}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="muted">Grupul nu are încă acces pe nicio unitate. <a class="link" href="{% url 'evidenta_acces' %}">Alege o unitate</a>.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,19 @@
+# Generat automat - NU editați manual. Regenerare: scripts/update-lock.ps1
+# Lista exactă a pachetelor de producție (directe + tranzitive), folosită la pachetul offline.
+asgiref==3.11.0
+Django==5.2.9
+et_xmlfile==2.0.0
+ldap3==2.9.1
+mssql-django==1.6
+ntlm-auth==1.5.0
+openpyxl==3.1.5
+pycryptodome==3.23.0
+pyasn1==0.6.5
+pyodbc==5.3.0
+python-dotenv==1.0.1
+pytz==2025.2
+sqlparse==0.5.5
+tzdata==2025.3
+waitress==3.0.2
+whitenoise==6.7.0
+xlrd==2.0.2

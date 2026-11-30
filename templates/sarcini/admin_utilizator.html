@@ -1,0 +1,17 @@
+{# Secțiunea Sarcini din Administrare > Utilizatori > <utilizator>. Context: c, cheie #}
+<div class="module-kicker">SARCINI</div>
+<h2>Grupuri pentru sarcini</h2>
+<p class="muted tiny">Membrii unui grup văd sarcinile partajate cu grupul și primesc mementourile lor.</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="modul" value="{{ cheie }}">
+  <input type="hidden" name="actiune" value="grupuri">
+  <ul class="lista-bife">
+    {% for g, ales in c.grupuri %}
+    <li><label class="bifa-rand"><input type="checkbox" name="grupuri" value="{{ g.id }}" {% if ales %}checked{% endif %}> {{ g.name }}{% if not g.active %} <span class="muted tiny">(inactiv)</span>{% endif %}</label></li>
+    {% empty %}
+    <li class="muted tiny">Nu există grupuri pentru sarcini. <a class="link" href="{% url 'task_groups' %}">Creează unul</a>.</li>
+    {% endfor %}
+  </ul>
+  {% if c.grupuri %}<div class="actions"><button class="btn ghost" type="submit">Salvează grupurile</button></div>{% endif %}
+</form>

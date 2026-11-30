@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Evidență - TaskPilot{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}Unități și subunități{% endblock %}
+{% block content %}
+
+<div class="evidence-layout evidence-layout-empty">
+  <aside class="evidence-tree card">
+    <div class="evidence-tree-head">
+      <div>
+        <div class="module-kicker">STRUCTURĂ</div>
+        <h2>Unități</h2>
+      </div>
+      <span class="tree-count">{{ total_unitati }}</span>
+    </div>
+
+    <div class="evidence-tree-list">
+      {% for row in unitati_rows %}
+        {% if row.doar_structura %}
+        {# unitate de deasupra, fără acces: apare doar ca să se vadă încadrarea #}
+        <div class="tree-node tree-node-structura" style="--tree-level: {{ row.nivel }};" title="Fără acces la această unitate">
+          <span class="tree-branch">▾</span>
+          <span class="tree-node-main">
+            <strong>{{ row.unitate.denumire }}</strong>
+            {% if row.unitate.indicativ %}<small>{{ row.unitate.indicativ }}</small>{% endif %}
+          </span>
+        </div>
+        {% else %}
+        <a class="tree-node"
+           href="{% url 'unitate_evidenta' row.unitate.id %}"
+           style="--tree-level: {{ row.nivel }};">
+          <span class="tree-branch">{% if row.has_children %}▾{% else %}•{% endif %}</span>
+          <span class="tree-node-main">
+            <strong>{{ row.unitate.denumire }}</strong>
+            {% if row.unitate.indicativ %}<small>{{ row.unitate.indicativ }}</small>{% endif %}
+          </span>
+        </a>
+        {% endif %}
+      {% empty %}
+        <div class="tree-empty">Nu ai nicio structură atribuită.</div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="evidence-workspace">
+    <div class="empty-workspace card">
+      <div class="empty-workspace-icon">▦</div>
+      <h1>Selectează o structură</h1>
+      <p class="muted">Alege o unitate sau subunitate din arborele din stânga pentru a vedea personalul și clasificările aferente.</p>
+    </div>
+  </section>
+</div>
+
+{% endblock %}

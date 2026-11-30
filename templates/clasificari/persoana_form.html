@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "create" %}Adaugă persoană{% else %}Modifică persoană{% endif %}{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>{% if mode == "create" %}Adaugă persoană{% else %}Modifică persoană{% endif %}</h1>
+    <p class="muted">{{ unitate.denumire }}</p>
+  </div>
+</div>
+
+<div class="card form-card person-form-card">
+  <form method="post" id="personForm">
+    {% csrf_token %}
+    {{ form.date_suplimentare_json }}
+
+    <div class="person-form-grid">
+      <div class="form-field form-field-wide">{{ form.unitate.label_tag }}{{ form.unitate }}{{ form.unitate.errors }}</div>
+      <div class="form-field">{{ form.grad.label_tag }}{{ form.grad }}{{ form.grad.errors }}</div>
+      <div class="form-field">{{ form.nume_complet.label_tag }}{{ form.nume_complet }}{{ form.nume_complet.errors }}</div>
+      <div class="form-field">{{ form.promotia.label_tag }}{{ form.promotia }}{{ form.promotia.errors }}</div>
+      <div class="form-field">{{ form.specialitatea_militara.label_tag }}{{ form.specialitatea_militara }}{{ form.specialitatea_militara.errors }}</div>
+      <div class="form-field form-field-wide">{{ form.functie.label_tag }}{{ form.functie }}{{ form.functie.errors }}</div>
+      <fieldset class="form-field-wide grup-campuri">
+        <legend>Vechimea în activitatea aeronautică</legend>
+        <p class="muted tiny">Apare în tabel ca „5 ani PV C3-1678 din 01.11.2021”. În exportul pentru anul viitor numărul de ani crește cu 1.</p>
+        <div class="grup-campuri-rand">
+          <div class="form-field">{{ form.vechime_ani.label_tag }}{{ form.vechime_ani }}{{ form.vechime_ani.errors }}</div>
+          <div class="form-field">{{ form.vechime_pv.label_tag }}{{ form.vechime_pv }}{{ form.vechime_pv.errors }}</div>
+          <div class="form-field">{{ form.vechime_pv_data.label_tag }}{{ form.vechime_pv_data }}{{ form.vechime_pv_data.errors }}</div>
+        </div>
+        <div class="form-field">{{ form.vechime_text.label_tag }}{{ form.vechime_text }}<span class="muted tiny">{{ form.vechime_text.help_text }}</span>{{ form.vechime_text.errors }}</div>
+      </fieldset>
+
+      <div class="form-field">{{ form.utilizator.label_tag }}{{ form.utilizator }}{{ form.utilizator.errors }}</div>
+      <div class="form-field">{{ form.email_notificari.label_tag }}{{ form.email_notificari }}{{ form.email_notificari.errors }}</div>
+      <div class="form-field">{{ form.zile_notificare_expirare.label_tag }}{{ form.zile_notificare_expirare }}<span class="muted tiny">{{ form.zile_notificare_expirare.help_text }}</span>{{ form.zile_notificare_expirare.errors }}</div>
+      <div class="form-field checkbox-field">{{ form.activ }}{{ form.activ.label_tag }}{{ form.activ.errors }}</div>
+    </div>
+
+
+    <div class="custom-fields-section">
+      <div class="custom-fields-head">
+        <div>
+          <div class="module-kicker">DATE SUPLIMENTARE</div>
+          <h2>Câmpuri personalizate</h2>
+          <p class="muted tiny">Adaugă orice informație suplimentară care ține de persoană, fără să modifici structura tabelului oficial de clasificări.</p>
+        </div>
+        <button class="btn ghost" type="button" id="addCustomField">+ Adaugă câmp</button>
+      </div>
+
+      <div id="customFieldsList" class="custom-fields-list">
+        {% if persoana %}
+          {% for key, value in persoana.date_suplimentare.items %}
+          <div class="custom-field-row">
+            <input class="custom-field-key" type="text" value="{{ key }}" placeholder="Nume câmp">
+            <input class="custom-field-value" type="text" value="{{ value }}" placeholder="Valoare">
+            <button class="custom-field-remove" type="button" aria-label="Șterge câmpul">×</button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="actions person-form-actions">
+      <button class="btn" type="submit">Salvează</button>
+      <a class="btn ghost" href="{% if persoana %}{% url 'persoana_detail' persoana.id %}{% else %}{% url 'unitate_evidenta' unitate.id %}{% endif %}">Renunță</a>
+      {% if persoana and poate_sterge %}<a class="btn danger" href="{% url 'persoana_delete' persoana.id %}">Șterge persoana</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+{% endblock %}

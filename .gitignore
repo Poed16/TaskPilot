@@ -1,0 +1,31 @@
+# Medii Python
+.venv/
+venv/
+.Scripts/
+__pycache__/
+*.py[cod]
+
+# Configurație locală / secrete
+.env
+.env.*
+!.env.example
+
+# Generate la build / rulare
+staticfiles/
+logs/
+dist/
+.cache/
+wheels_taskpilot/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Backup-uri bază de date
+*.bak
+
+# Editoare / sistem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

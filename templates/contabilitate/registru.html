@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}{% if tip_ales %}Registru {{ tip_ales }}{% else %}Registru documente{% endif %} · TaskPilot{% endblock %}
+{% block eyebrow %}CONTABILITATE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <div class="module-kicker">REGISTRU OFICIAL</div>
+    <h1>{% if tip_ales %}Registru {{ tip_ales }} — {{ denumire_tip }}{% else %}Registru documente{% endif %}</h1>
+    <p class="muted">
+      {% if tip_ales %}
+        Doar documentele de tip {{ tip_ales }}, cu numerele lor din registrul general (numerotarea e una singură, pentru toate tipurile).
+      {% else %}
+        Toate documentele care au primit număr de înregistrare, în ordine cronologică.
+      {% endif %}
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'contabilitate:list' %}">Documente și ciorne</a>
+  </div>
+</div>
+
+{# filtrele rămân la schimbarea filei #}
+{% with filtre=request.GET.urlencode %}
+<nav class="file-tab">
+  <a class="{% if not tip_ales %}activ{% endif %}" href="{% url 'contabilitate:registry' %}{% if filtre %}?{{ filtre }}{% endif %}">Toate <span>{{ total_general }}</span></a>
+  {% for f in file %}
+    <a class="{% if tip_ales == f.tip %}activ{% endif %}" href="{% url 'contabilitate:registry_type' f.tip|lower %}{% if filtre %}?{{ filtre }}{% endif %}" title="{{ f.eticheta }}">{{ f.tip }} <span>{{ f.numar }}</span></a>
+  {% endfor %}
+</nav>
+{% endwith %}
+
+<div class="card accounting-card accounting-filter-card">
+  <form method="get" class="filter-row accounting-filter-row">
+    <div class="filter-grow">
+      <label for="q">Caută</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Nr. înregistrare, nume document, unitate, gestiune sau operator">
+    </div>
+
+    <div>
+      <label for="unitate">Unitate / subunitate</label>
+      <select name="unitate" id="unitate" data-trimite-la-schimbare>
+        <option value="">Toate unitățile</option>
+        {% for unitate in unitati %}
+          <option value="{{ unitate.id }}" {% if unitate_aleasa == unitate.id|stringformat:"s" %}selected{% endif %}>
+            {{ unitate }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="gestiune">Gestiune</label>
+      <select name="gestiune" id="gestiune" data-trimite-la-schimbare>
+        <option value="">Toate gestiunile</option>
+        {% for g in gestiuni %}
+          <option value="{{ g }}" {% if gestiune_aleasa == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-button">
+      <button class="btn" type="submit">Filtrează</button>
+    </div>
+
+    {% if q or unitate_aleasa or gestiune_aleasa %}
+    <div class="filter-button">
+      <a class="btn ghost" href="{{ request.path }}">Resetează</a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card accounting-register-summary">
+  <div>
+    <div class="module-kicker">TOTAL</div>
+    <strong>{{ total }}</strong>
+    <span>{% if tip_ales %}documente {{ tip_ales }}{% else %}documente{% endif %} înregistrate în aria ta de acces</span>
+  </div>
+</div>
+
+<div class="card table-card workspace-table-card">
+  <div class="table-scroll">
+    <table class="table accounting-official-register">
+      <thead>
+        <tr>
+          <th>Nr. înregistrare</th>
+          <th>Nume document</th>
+          {% if not tip_ales %}<th>Tip</th>{% endif %}
+          <th>Data documentului</th>
+          <th>Unitate / subunitate</th>
+          <th>Gestiune</th>
+          <th>Operator înregistrare</th>
+          <th>Creat de</th>
+          <th>Data / ora înregistrării</th>
+          <th>Detalii</th>
+          <th>Document</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for doc in documente %}
+        <tr>
+          <td><strong class="accounting-registration-number">{{ doc.inregistrare.numar }}</strong></td>
+          <td><strong>{{ doc.nume_document|default:"—" }}</strong></td>
+          {% if not tip_ales %}<td><span class="status-chip">{{ doc.tip }}</span> {{ doc.get_tip_display }}</td>{% endif %}
+          <td>{{ doc.data_document|date:'d.m.Y'|default:"—" }}</td>
+          <td>{{ doc.unitate_ref|default:doc.unitate }}</td>
+          <td>{{ doc.gestiune|default:"—" }}</td>
+          <td>{{ doc.inregistrare.operator.username }}</td>
+          <td>{{ doc.creat_de.username }}</td>
+          <td>{{ doc.inregistrare.data_ora|date:'d.m.Y H:i:s' }}</td>
+          <td>
+            <a class="link" href="{% url 'contabilitate:detail' doc.pk %}">Vezi toate detaliile</a>
+          </td>
+          <td>
+            <a class="btn ghost accounting-download-btn" href="{% url 'contabilitate:export' doc.pk %}">Descarcă Excel</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="11" class="muted">Nu există documente înregistrate pentru filtrele selectate.</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

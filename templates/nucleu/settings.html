@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Setări - TaskPilot{% endblock %}
+{% block eyebrow %}CONT{% endblock %}
+{% block page_title %}Setări notificări{% endblock %}
+{% block content %}
+
+<div class="card form-card settings-card">
+  <h1>Setări</h1>
+  <p class="muted">Configurează adresa de notificare și mesajele pentru mementourile de task-uri.</p>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="settings-section">
+      <h2>Notificări</h2>
+      <div class="form-field">
+        {{ form.email_to.label_tag }}
+        {{ form.email_to }}
+        {{ form.email_to.errors }}
+      </div>
+      <div class="form-field">
+        {{ form.default_reminder_minutes.label_tag }}
+        {{ form.default_reminder_minutes }}
+        {{ form.default_reminder_minutes.errors }}
+      </div>
+      <label class="bifa-rand bifa-simpla">{{ form.notifica_partajare }}<span>{{ form.notifica_partajare.label }}</span></label>
+      <p class="muted tiny">{{ form.notifica_partajare.help_text }}</p>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-head">
+        <div>
+          <h2>Mesaj email</h2>
+          <p class="muted tiny">Poți folosi etichetele de mai jos direct în text. Nu trebuie să scrii acolade.</p>
+        </div>
+      </div>
+
+      <div class="template-token-list" aria-label="Câmpuri disponibile">
+        <button type="button" class="template-token" data-token="[Utilizator]">Utilizator</button>
+        <button type="button" class="template-token" data-token="[Titlu sarcină]">Titlu sarcină</button>
+        <button type="button" class="template-token" data-token="[Scadență]">Scadență</button>
+        <button type="button" class="template-token" data-token="[Descriere]">Descriere</button>
+      </div>
+
+      <div class="form-field">
+        {{ form.email_subject_template_ui.label_tag }}
+        {{ form.email_subject_template_ui }}
+        {{ form.email_subject_template_ui.errors }}
+      </div>
+      <div class="form-field">
+        {{ form.email_body_template_ui.label_tag }}
+        {{ form.email_body_template_ui }}
+        {{ form.email_body_template_ui.errors }}
+      </div>
+    </div>
+
+    <button class="btn" type="submit">Salvează setările</button>
+  </form>
+</div>
+
+{% endblock %}

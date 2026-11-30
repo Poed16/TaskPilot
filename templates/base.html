@@ -1,0 +1,220 @@
+{% load static %}{% static 'img/icons.svg' as ICONS %}
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{% block title %}TaskPilot{% endblock %}</title>
+  <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
+  <link rel="stylesheet" href="{% static 'vendor/lenis/lenis.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  <script>
+    /* Aplică tema și starea meniului înainte de randare, ca să nu „sară” pagina. */
+    try {
+      // tema luminoasă e implicită; cea întunecată doar dacă a fost aleasă
+      if (localStorage.getItem("taskpilot.theme") !== "dark") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (_) {}
+    try {
+      if (window.matchMedia("(min-width: 901px)").matches &&
+          localStorage.getItem("taskpilot.sidebar.collapsed") === "1") {
+        document.documentElement.classList.add("sidebar-collapsed");
+      }
+    } catch (_) {}
+  </script>
+</head>
+<body>
+<div class="app-backdrop" aria-hidden="true"></div>
+
+{% if user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-head">
+      <a class="sidebar-brand" href="{% url 'dashboard' %}">
+      <span class="brand-orb"><img src="{% static 'favicon.ico' %}" alt="TaskPilot"></span>
+      <div>
+        <strong>TaskPilot</strong>
+        <span>Management intern</span>
+      </div>
+      </a>
+      <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Pliază meniul" title="Pliază meniul">
+        <svg class="sidebar-toggle-icon" aria-hidden="true"><use href="{{ ICONS }}#i-chevron-left"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}" data-label="Panou principal">
+        <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-grid"/></svg></span><span>Panou principal</span>
+      </a>
+
+      <div class="nav-section">
+        <div class="nav-section-title">TASK-URI</div>
+        <a class="nav-item {% if request.resolver_match.url_name == 'calendar' or request.resolver_match.url_name == 'calendar_month' or request.resolver_match.url_name == 'calendar_day' %}active{% endif %}" href="{% url 'calendar' %}" data-label="Calendar">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-calendar"/></svg></span><span>Calendar</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'tasks' or request.resolver_match.url_name == 'task_create' or request.resolver_match.url_name == 'task_edit' %}active{% endif %}" href="{% url 'tasks' %}" data-label="Sarcini">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-check"/></svg></span><span>Sarcini</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'tasks_common' %}active{% endif %}" href="{% url 'tasks_common' %}" data-label="Sarcini comune">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-swap"/></svg></span><span>Sarcini comune</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'reminders' %}active{% endif %}" href="{% url 'reminders' %}" data-label="Mementouri">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-bell"/></svg></span><span>Mementouri</span>
+        </a>
+      </div>
+
+      {% if has_evidence_access %}
+      <div class="nav-section">
+        <div class="nav-section-title">EVIDENȚĂ</div>
+        <a class="nav-item {% if request.resolver_match.url_name == 'unitati' or request.resolver_match.url_name == 'unitate_evidenta' or request.resolver_match.url_name == 'persoana_create' or request.resolver_match.url_name == 'persoana_edit' or request.resolver_match.url_name == 'clasificare_create' or request.resolver_match.url_name == 'clasificare_edit' or request.resolver_match.url_name == 'import_clasificari' %}active{% endif %}" href="{% url 'unitati' %}" data-label="Unități și personal">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-building"/></svg></span><span>Unități și personal</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'expirari_anuale' or request.resolver_match.url_name == 'expirari_anuale_year' %}active{% endif %}" href="{% url 'expirari_anuale' %}" data-label="Expirări anuale">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-hourglass"/></svg></span><span>Expirări anuale</span>
+        </a>
+      </div>
+      {% endif %}
+
+      {% if este_admin %}
+      <div class="nav-section">
+        <div class="nav-section-title">ADMINISTRARE</div>
+        <a class="nav-item {% if request.resolver_match.url_name == 'admin_utilizatori' or request.resolver_match.url_name == 'admin_utilizator' or request.resolver_match.url_name == 'admin_utilizator_nou' %}active{% endif %}" href="{% url 'admin_utilizatori' %}" data-label="Utilizatori">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-user"/></svg></span><span>Utilizatori</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'evidenta_acces' %}active{% endif %}" href="{% url 'evidenta_acces' %}" data-label="Acces pe unități">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-shield"/></svg></span><span>Acces pe unități</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'evidenta_roluri' or request.resolver_match.url_name == 'evidenta_rol' or request.resolver_match.url_name == 'evidenta_rol_nou' or request.resolver_match.url_name == 'evidenta_grupuri' or request.resolver_match.url_name == 'evidenta_grup' or request.resolver_match.url_name == 'evidenta_grup_nou' %}active{% endif %}" href="{% url 'evidenta_roluri' %}" data-label="Roluri și grupuri">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-check"/></svg></span><span>Roluri și grupuri</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'task_groups' or request.resolver_match.url_name == 'task_group_manage' %}active{% endif %}" href="{% url 'task_groups' %}" data-label="Grupuri sarcini">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-users"/></svg></span><span>Grupuri sarcini</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'setari_aplicatie' %}active{% endif %}" href="{% url 'setari_aplicatie' %}" data-label="Setări aplicație">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-sliders"/></svg></span><span>Setări aplicație</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.namespace == 'jurnal' %}active{% endif %}" href="{% url 'jurnal:activitate' %}" data-label="Jurnal">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-activity"/></svg></span><span>Jurnal</span>
+        </a>
+      </div>
+      {% endif %}
+
+
+      {% if has_accounting_access %}
+      <div class="nav-section">
+        <div class="nav-section-title">CONTABILITATE</div>
+        <a class="nav-item {% if request.resolver_match.url_name == 'list' and request.resolver_match.namespace == 'contabilitate' %}active{% endif %}" href="{% url 'contabilitate:list' %}" data-label="Documente contabile">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-file"/></svg></span><span>Documente contabile</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'registry' or request.resolver_match.url_name == 'registry_type' %}{% if request.resolver_match.namespace == 'contabilitate' %}active{% endif %}{% endif %}" href="{% url 'contabilitate:registry' %}" data-label="Registru documente">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-ledger"/></svg></span><span>Registru documente</span>
+        </a>
+        {% if has_accounting_lists %}
+        <a class="nav-item {% if request.resolver_match.url_name == 'lists' and request.resolver_match.namespace == 'contabilitate' %}active{% endif %}" href="{% url 'contabilitate:lists' %}" data-label="Persoane și gestiuni">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-users"/></svg></span><span>Persoane și gestiuni</span>
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </nav>
+
+    {% with pagina=request.resolver_match.url_name %}
+    <details class="account" id="accountMenu" {% if pagina == 'profile' or pagina == 'settings' %}open{% endif %}>
+      <summary class="account-toggle {% if pagina == 'profile' or pagina == 'settings' %}active{% endif %}" data-label="{{ user.username }}" title="Contul meu">
+        <span class="avatar">{{ user.username|slice:":1"|upper }}</span>
+        <span class="account-name">{{ user.username }}</span>
+        <svg class="account-chevron" aria-hidden="true"><use href="{{ ICONS }}#i-chevron-left"/></svg>
+      </summary>
+      <div class="account-menu">
+        <a class="nav-item {% if pagina == 'profile' %}active{% endif %}" href="{% url 'profile' %}" data-label="Profil">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-user"/></svg></span><span>Profil</span>
+        </a>
+        <a class="nav-item {% if pagina == 'settings' %}active{% endif %}" href="{% url 'settings' %}" data-label="Setări">
+          <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-sliders"/></svg></span><span>Setări</span>
+        </a>
+        <form method="post" action="{% url 'logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button class="nav-item logout-item" type="submit" data-label="Delogare">
+            <span class="nav-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-logout"/></svg></span><span>Delogare</span>
+          </button>
+        </form>
+      </div>
+    </details>
+    {% endwith %}
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <section class="main-panel">
+    <header class="app-topbar">
+      <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Deschide meniul">
+        <svg aria-hidden="true"><use href="{{ ICONS }}#i-menu"/></svg>
+      </button>
+      <div class="topbar-heading">
+        <div class="eyebrow">{% block eyebrow %}TASKPILOT{% endblock %}</div>
+        <div class="topbar-title">{% block page_title %}Panou de lucru{% endblock %}</div>
+      </div>
+      <div class="topbar-tools">
+        <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Comută tema luminoasă / întunecată" title="Temă luminoasă / întunecată">
+          <svg class="icon-moon" aria-hidden="true"><use href="{{ ICONS }}#i-moon"/></svg>
+          <svg class="icon-sun" aria-hidden="true"><use href="{{ ICONS }}#i-sun"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content-area">
+{% else %}
+<div class="auth-shell">
+  <div class="auth-top">
+    <a class="sidebar-brand auth-brand" href="{% url 'login' %}">
+      <img src="{% static 'favicon.ico' %}" alt="TaskPilot">
+      <div>
+        <strong>TaskPilot</strong>
+        <span>Management intern</span>
+      </div>
+    </a>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Comută tema luminoasă / întunecată" title="Temă luminoasă / întunecată">
+      <svg class="icon-moon" aria-hidden="true"><use href="{{ ICONS }}#i-moon"/></svg>
+      <svg class="icon-sun" aria-hidden="true"><use href="{{ ICONS }}#i-sun"/></svg>
+    </button>
+  </div>
+  <main class="auth-content">
+{% endif %}
+
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="msg {{ message.tags }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+
+      <footer class="app-footer">
+        <div>{% if ORGANIZATIE %}© Copyright {{ ORGANIZATIE }}{% endif %}</div>
+        <div>TaskPilot versiunea {{ TASKPILOT_VERSION }}</div>
+      </footer>
+
+{% if user.is_authenticated %}
+    </main>
+  </section>
+</div>
+{% else %}
+  </main>
+</div>
+{% endif %}
+
+{% if user.is_authenticated %}
+<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/campuri.js' %}"></script>
+<script src="{% static 'js/confirmare.js' %}"></script>
+{% endif %}
+<script src="{% static 'vendor/gsap/gsap.min.js' %}"></script>
+<script src="{% static 'vendor/lenis/lenis.min.js' %}"></script>
+<script src="{% static 'js/motion.js' %}"></script>
+<script src="{% static 'js/butoane.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Înregistrare - TaskPilot{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Înregistrare</h1>
+
+  <form method="post">
+    {% csrf_token %}
+
+    {{ form.non_field_errors }}
+
+    <label for="{{ form.username.id_for_label }}">Nume utilizator (de forma: nume.prenume):</label>
+    {{ form.username }}
+    {{ form.username.errors }}
+    <p class="muted tiny">Exemplu: <b>nume.prenume</b> sau <b>nume_prenume</b> (fără spații)</p>
+
+    <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}:</label>
+    {{ form.full_name }}
+    {{ form.full_name.errors }}
+
+    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}:</label>
+    {{ form.email }}
+    {{ form.email.errors }}
+
+    <label for="{{ form.password1.id_for_label }}">{{ form.password1.label }}:</label>
+    {{ form.password1 }}
+    {{ form.password1.errors }}
+    <p class="muted tiny">Parola<b> trebuie sa contina</b> cel puțin 8 caractere și să includă cel puțin un caracter special.</p>
+
+    <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}:</label>
+    {{ form.password2 }}
+    {{ form.password2.errors }}
+
+    <br><br>
+    
+    <button class="btn" type="submit">Creează cont</button>
+  </form>
+
+  <p class="muted">Ai deja cont? <a href="{% url 'login' %}">Autentificare</a></p>
+</div>
+{% endblock %}

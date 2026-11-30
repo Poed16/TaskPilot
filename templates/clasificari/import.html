@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Import Excel - {{ unitate.denumire }}{% endblock %}
+{% block eyebrow %}EVIDENȚĂ{% endblock %}
+{% block page_title %}Import Excel{% endblock %}
+{% block content %}
+{% static 'img/icons.svg' as ICONS %}
+<div class="pagehead">
+  <div>
+    <h1>Import Excel</h1>
+    <p class="muted">{{ unitate.denumire }}</p>
+  </div>
+  <div class="actions"><a class="btn ghost" href="{% url 'unitate_evidenta' unitate.id %}">Înapoi</a></div>
+</div>
+
+{% if rezultat.erori %}
+<div class="msg error import-erori">
+  <strong>Importul nu a fost efectuat - nu s-a salvat nimic.</strong>
+  <ul>
+    {% for eroare in rezultat.erori|slice:":30" %}<li>{{ eroare }}</li>{% endfor %}
+  </ul>
+  {% if rezultat.erori|length > 30 %}<p class="muted tiny">… și încă {{ rezultat.erori|length|add:"-30" }} erori.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="card form-card">
+  <h2>Ce fișiere se pot importa</h2>
+  <p>Excel <strong>.xlsx</strong> sau <strong>.xls</strong>, în unul din formatele:</p>
+  <ul class="import-reguli">
+    <li><strong>Macheta de evidență</strong> (aceeași ca „Export complet”): 2 rânduri de antet și
+        cele 21 de coloane, datele începând cu rândul 3.</li>
+    <li><strong>Situația licențelor</strong> (ex. foaia „SLPCI”): un tabel cu Grad, Nume și prenume,
+        Nr. certificat, Data susținere și Valabilitate pentru proba teoretică și cea practică și
+        Nr. înregistrare PV pentru fiecare. Foaia și rândul antetului sunt găsite automat (deasupra
+        pot fi titluri); se actualizează doar licența, certificatele rămân neschimbate.</li>
+  </ul>
+  <h2>Reguli</h2>
+  <ul class="import-reguli">
+    <li>Persoana este recunoscută după <strong>grad și nume</strong> în {{ unitate.denumire }} și
+        subunitățile ei (dacă gradul diferă, doar după nume, iar gradul se actualizează din fișier;
+        în situația licențelor întâi după numărul certificatului, iar numele poate lipsi prenumele
+        tatălui); certificatul după <strong>„Număr certificat”</strong>. Cele existente sunt
+        actualizate, cele noi sunt adăugate în {{ unitate.denumire }}.</li>
+    <li>Celulele goale sau cu „-” nu șterg nimic: valoarea existentă rămâne, iar în tabel apare „-”.</li>
+    <li>„deținută și data de aplicare” se scrie ca în tabel: <em>II din 01.01.2025</em>;
+        „Vechimea”: <em>5 ani PV C3-1678 din 01.11.2021</em>; datele: <em>zz.ll.aaaa</em>.</li>
+    <li>„Nr. zile activități aeronautice” gol devine 30 la certificatele noi.</li>
+    <li>Valabilitățile din fișier rămân cum sunt scrise. Dacă una lipsește, sau dacă s-a schimbat doar data de la care pornește, se calculează: certificatul = data din „deținută și data de aplicare” + 4 ani; proba teoretică = data susținerii + 4 ani; proba practică = data susținerii + 2 ani. Valabilitatea unei probe nu poate fi înaintea datei de susținere.</li>
+    <li>Dacă un rând are erori, importul se oprește înainte de a salva ceva și primiți lista erorilor.</li>
+  </ul>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label class="fisier-zona" data-fisier>
+      <input type="file" name="{{ form.fisier.html_name }}" id="{{ form.fisier.auto_id }}" accept=".xlsx,.xls" required>
+      <span class="fisier-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-file"/></svg></span>
+      <span class="fisier-text">
+        <strong data-fisier-nume>Alegeți fișierul Excel</strong>
+        <span class="muted tiny" data-fisier-detalii>sau trageți-l aici · .xlsx sau .xls</span>
+      </span>
+      <span class="btn ghost fisier-buton" aria-hidden="true">Alege fișierul</span>
+    </label>
+    {{ form.fisier.errors }}
+    <button class="btn" type="submit">Importă fișierul</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{# Secțiunea Evidență din Administrare > Utilizatori > <utilizator>. Context: c, cheie #}
+<div class="module-kicker">EVIDENȚĂ</div>
+<h2>Acces în Evidență</h2>
+<p class="muted tiny">Un rol pe o unitate se aplică și subunităților ei. Drepturile din roluri directe și din grupuri se adună.</p>
+
+<div class="admin-doua-coloane">
+  <div>
+    <h3>Roluri pe unități</h3>
+    <table class="table table-compact">
+      <tbody>
+      {% for a in c.accese %}
+        <tr>
+          <td>{{ a.unitate }}</td>
+          <td>
+            <strong>{{ a.rol_efectiv }}</strong>
+            <div>{% include "clasificari/_drepturi_rol.html" with rol=a.rol_efectiv %}</div>
+          </td>
+          <td class="right">
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="modul" value="{{ cheie }}">
+              <input type="hidden" name="actiune" value="sterge">
+              <input type="hidden" name="acces" value="{{ a.id }}">
+              <button class="link danger permission-delete" type="submit">Scoate</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td class="muted">Niciun rol direct.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <form method="post" class="admin-adauga">
+      {% csrf_token %}
+      <input type="hidden" name="modul" value="{{ cheie }}">
+      <input type="hidden" name="actiune" value="rol">
+      <div class="form-field">
+        <label>Unitate</label>
+        <select name="unitate" required>
+          {% for u in c.unitati %}<option value="{{ u.id }}">{{ u }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Rol</label>
+        <select name="rol" required>
+          {% for r in c.roluri %}<option value="{{ r.id }}">{{ r.nume }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Dă rolul</button>
+    </form>
+  </div>
+
+  <div>
+    <h3>Grupuri</h3>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="modul" value="{{ cheie }}">
+      <input type="hidden" name="actiune" value="grupuri">
+      <ul class="lista-bife">
+        {% for g, ales in c.grupuri %}
+        <li><label class="bifa-rand"><input type="checkbox" name="grupuri" value="{{ g.id }}" {% if ales %}checked{% endif %}> {{ g.nume }}{% if not g.activ %} <span class="muted tiny">(inactiv)</span>{% endif %}</label></li>
+        {% empty %}
+        <li class="muted tiny">Nu există grupuri de evidență. <a class="link" href="{% url 'evidenta_grupuri' %}">Creează unul</a>.</li>
+        {% endfor %}
+      </ul>
+      {% if c.grupuri %}<div class="actions"><button class="btn ghost" type="submit">Salvează grupurile</button></div>{% endif %}
+    </form>
+
+    {% if c.prin_grupuri %}
+    <h3>Primite prin grupuri</h3>
+    <table class="table table-compact">
+      <tbody>
+      {% for a in c.prin_grupuri %}
+        <tr>
+          <td>{{ a.unitate }}<div class="tiny muted">prin {{ a.grup.nume }}{% if not a.grup.activ %} (inactiv){% endif %}</div></td>
+          <td><strong>{{ a.rol }}</strong><div>{% include "clasificari/_drepturi_rol.html" with rol=a.rol %}</div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>

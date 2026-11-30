@@ -1,0 +1,11 @@
+{# drepturile unui rol, ca etichete; folosit în paginile de acces și roluri #}
+<span class="drepturi-rol">
+  <span class="status-chip">Vizualizare</span>
+  {% if rol.poate_adauga %}<span class="status-chip">Adaugă</span>{% endif %}
+  {% if rol.poate_modifica %}<span class="status-chip">Modifică</span>{% endif %}
+  {% if rol.poate_sterge %}<span class="status-chip">Șterge</span>{% endif %}
+  {% if rol.poate_importa %}<span class="status-chip">Import</span>{% endif %}
+  {% if rol.poate_exporta %}<span class="status-chip">Export</span>{% endif %}
+  {% if rol.primeste_notificari %}<span class="status-chip status-ok">Notificări</span>{% endif %}
+  {% if rol.poate_gestiona_acces %}<span class="status-chip status-atentie">Administrează accesul</span>{% endif %}
+</span>

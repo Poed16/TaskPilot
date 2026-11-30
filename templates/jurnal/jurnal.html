@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}Jurnal · TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>Jurnal</h1>
+    <p class="muted">
+      Ce au făcut utilizatorii în Evidență, Contabilitate și Administrare, ce s-a întâmplat în aplicație
+      (servicii, emailuri, avertismente, erori) și fișierele de log ale serverului. Îl văd doar administratorii.
+    </p>
+  </div>
+</div>
+
+<div class="stats-grid jurnal-stari">
+  <div class="stat-card">
+    <div class="muted tiny">Worker notificări</div>
+    <div class="stat-value">
+      <span class="status-chip {% if rezumat.worker_stare == 'activ' %}status-ok{% elif rezumat.worker_stare == 'oprit' %}status-expired{% else %}status-atentie{% endif %}">
+        {% if rezumat.worker_stare == 'activ' %}Activ{% elif rezumat.worker_stare == 'oprit' %}Oprit{% else %}Necunoscut{% endif %}
+      </span>
+    </div>
+    <div class="tiny muted">{{ rezumat.worker_text }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="muted tiny">Server web</div>
+    <div class="stat-value"><span class="status-chip status-ok">Activ</span></div>
+    <div class="tiny muted">
+      {% if rezumat.web %}Pornit la {{ rezumat.web.pornit_la|date:"d.m.Y H:i" }}, versiunea {{ rezumat.web.versiune }}{% if rezumat.web.gazda %}, pe {{ rezumat.web.gazda }}{% endif %}.{% else %}Pornirea nu a fost încă înregistrată.{% endif %}
+    </div>
+  </div>
+  <a class="stat-card jurnal-stare-link" href="{% url 'jurnal:aplicatie' %}?nivel=eroare">
+    <div class="muted tiny">Erori în ultimele 24 h</div>
+    <div class="stat-value {% if rezumat.erori_24h %}jurnal-rosu{% endif %}">{{ rezumat.erori_24h }}</div>
+    <div class="tiny muted">{{ rezumat.avertismente_24h }} avertismente</div>
+  </a>
+  <a class="stat-card jurnal-stare-link" href="{% url 'jurnal:activitate' %}?actiune=AUTENTIFICARE_ESUATA">
+    <div class="muted tiny">Activitate azi</div>
+    <div class="stat-value">{{ rezumat.activitate_azi }}</div>
+    <div class="tiny muted {% if rezumat.esuate_24h %}jurnal-rosu{% endif %}">{{ rezumat.esuate_24h }} autentificări eșuate în 24 h</div>
+  </a>
+</div>
+
+<nav class="file-tab">
+  <a class="{% if fila == 'activitate' %}activ{% endif %}" href="{% url 'jurnal:activitate' %}">Activitate utilizatori</a>
+  <a class="{% if fila == 'aplicatie' %}activ{% endif %}" href="{% url 'jurnal:aplicatie' %}">Aplicație</a>
+  <a class="{% if fila == 'fisiere' %}activ{% endif %}" href="{% url 'jurnal:fisiere' %}">Fișiere de log</a>
+</nav>
+
+{% if fila == 'activitate' %}
+<div class="card workspace-toolbar">
+  <form method="get" class="filter-row jurnal-filtre">
+    <div class="filter-grow">
+      <label for="q">Caută</label>
+      <input id="q" name="q" value="{{ g.q }}" placeholder="Persoană, document, utilizator, unitate, IP">
+    </div>
+    <div>
+      <label for="modul">Modul</label>
+      <select id="modul" name="modul" data-trimite-la-schimbare>
+        <option value="">Toate</option>
+        {% for v, e in module %}<option value="{{ v }}" {% if g.modul == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="actiune">Acțiune</label>
+      <select id="actiune" name="actiune" data-trimite-la-schimbare>
+        <option value="">Toate</option>
+        {% for v, e in actiuni %}<option value="{{ v }}" {% if g.actiune == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="utilizator">Utilizator</label>
+      <select id="utilizator" name="utilizator" data-trimite-la-schimbare>
+        <option value="">Toți</option>
+        {% for u in utilizatori %}<option value="{{ u }}" {% if g.utilizator == u %}selected{% endif %}>{{ u }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="unitate">Unitate</label>
+      <select id="unitate" name="unitate" data-trimite-la-schimbare>
+        <option value="">Toate</option>
+        {% for u in unitati %}<option value="{{ u.id }}" {% if g.unitate == u.id|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="de_la">De la</label>
+      <input type="date" id="de_la" name="de_la" value="{{ g.de_la }}">
+    </div>
+    <div>
+      <label for="pana_la">Până la</label>
+      <input type="date" id="pana_la" name="pana_la" value="{{ g.pana_la }}">
+    </div>
+    <div class="filter-button"><button class="btn" type="submit">Filtrează</button></div>
+    {% if parametri %}<div class="filter-button"><a class="btn ghost" href="{{ request.path }}">Resetează</a></div>{% endif %}
+    <div class="filter-button">
+      <a class="btn ghost" href="?{% if parametri %}{{ parametri }}&amp;{% endif %}format=xlsx" title="Exportă rândurile filtrate (cel mult 20.000)">Export Excel</a>
+    </div>
+  </form>
+</div>
+
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table table-compact jurnal-tabel">
+      <thead>
+        <tr><th>Data și ora</th><th>Utilizator</th><th>Modul</th><th>Acțiune</th><th>Ce</th><th>Unitate</th><th>Detalii</th><th>IP</th></tr>
+      </thead>
+      <tbody>
+      {% for a in pagina %}
+        <tr>
+          <td class="jurnal-moment">{{ a.moment|date:"d.m.Y" }}<br><span class="muted">{{ a.moment|date:"H:i:s" }}</span></td>
+          <td><strong>{{ a.utilizator|default:"—" }}</strong></td>
+          <td class="tiny">{{ a.get_modul_display }}</td>
+          <td><span class="status-chip jurnal-actiune-{{ a.actiune|lower }}">{{ a.get_actiune_display }}</span></td>
+          <td>{{ a.obiect|default:"—" }}</td>
+          <td class="tiny">{{ a.unitate_nume|default:"—" }}</td>
+          <td class="jurnal-detalii">
+            {% if a.modificari %}
+              <ul class="jurnal-modificari">
+                {% for camp, vechi, nou in a.modificari %}
+                  <li><span class="muted">{{ camp }}:</span> <del>{{ vechi|default:"—" }}</del> → <ins>{{ nou|default:"—" }}</ins></li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            {% if a.text %}<div class="tiny">{{ a.text }}</div>{% endif %}
+            {% if not a.modificari and not a.text %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td class="tiny muted">{{ a.ip|default:"" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="muted">Nicio activitate pentru filtrele alese.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "jurnal/_paginare.html" %}
+<p class="tiny muted">Activitatea se păstrează {{ pastrare_activitate }} de zile (JURNAL_ACTIVITATE_ZILE în .env).</p>
+
+{% elif fila == 'aplicatie' %}
+<div class="card workspace-toolbar">
+  <form method="get" class="filter-row jurnal-filtre">
+    <div class="filter-grow">
+      <label for="q">Caută</label>
+      <input id="q" name="q" value="{{ g.q }}" placeholder="Mesaj, sursă, adresă, traceback">
+    </div>
+    <div>
+      <label for="nivel">Nivel</label>
+      <select id="nivel" name="nivel" data-trimite-la-schimbare>
+        <option value="">Toate</option>
+        <option value="avertisment" {% if g.nivel == "avertisment" %}selected{% endif %}>Avertismente și erori</option>
+        <option value="eroare" {% if g.nivel == "eroare" %}selected{% endif %}>Doar erori</option>
+      </select>
+    </div>
+    <div>
+      <label for="proces">Proces</label>
+      <select id="proces" name="proces" data-trimite-la-schimbare>
+        <option value="">Toate</option>
+        {% for v, e in procese %}<option value="{{ v }}" {% if g.proces == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="de_la">De la</label>
+      <input type="date" id="de_la" name="de_la" value="{{ g.de_la }}">
+    </div>
+    <div>
+      <label for="pana_la">Până la</label>
+      <input type="date" id="pana_la" name="pana_la" value="{{ g.pana_la }}">
+    </div>
+    <div class="filter-button"><button class="btn" type="submit">Filtrează</button></div>
+    {% if parametri %}<div class="filter-button"><a class="btn ghost" href="{{ request.path }}">Resetează</a></div>{% endif %}
+  </form>
+</div>
+
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table table-compact jurnal-tabel">
+      <thead><tr><th>Data și ora</th><th>Nivel</th><th>Proces</th><th>Mesaj</th><th>Sursă</th></tr></thead>
+      <tbody>
+      {% for e in pagina %}
+        <tr>
+          <td class="jurnal-moment">{{ e.moment|date:"d.m.Y" }}<br><span class="muted">{{ e.moment|date:"H:i:s" }}</span></td>
+          <td><span class="status-chip {% if e.nivel >= 40 %}status-expired{% elif e.nivel >= 30 %}status-atentie{% endif %}">{{ e.nume_nivel }}</span></td>
+          <td class="tiny">{{ e.proces|default:"—" }}</td>
+          <td class="jurnal-mesaj">
+            <div>{{ e.mesaj }}</div>
+            {% if e.cale or e.utilizator %}<div class="tiny muted">{{ e.cale }}{% if e.utilizator %} · {{ e.utilizator }}{% endif %}</div>{% endif %}
+            {% if e.detalii %}
+              <details class="jurnal-traceback"><summary class="tiny">Detalii tehnice</summary><pre>{{ e.detalii }}</pre></details>
+            {% endif %}
+          </td>
+          <td class="tiny muted">{{ e.sursa }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted">Niciun eveniment pentru filtrele alese.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "jurnal/_paginare.html" %}
+<p class="tiny muted">
+  Evenimentele se păstrează {{ pastrare_aplicatie }} de zile (JURNAL_APLICATIE_ZILE în .env). Ce nu a putut ajunge în
+  baza de date (de exemplu cât timp SQL Server nu a răspuns) rămâne în fișierele de log.
+</p>
+
+{% else %}
+<div class="jurnal-fisiere">
+  <div class="card table-card">
+    <div class="module-kicker jurnal-director" title="{{ director }}">{{ director }}</div>
+    <ul class="jurnal-lista-fisiere">
+      {% for f in fisiere %}
+        <li>
+          <a class="{% if f.nume == ales %}activ{% endif %}" href="?fisier={{ f.nume|urlencode }}">
+            <strong>{{ f.nume }}</strong>
+            <span class="tiny muted">{{ f.marime_text }} · {{ f.modificat|date:"d.m.Y H:i" }}</span>
+          </a>
+        </li>
+      {% empty %}
+        <li class="muted">Nu există fișiere de log în acest director.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="card">
+    {% if ales %}
+      <form method="get" class="filter-row jurnal-filtre">
+        <input type="hidden" name="fisier" value="{{ ales }}">
+        <div class="filter-grow">
+          <label for="q">Doar rândurile care conțin</label>
+          <input id="q" name="q" value="{{ g.q }}" placeholder="ex. ERROR, Traceback, numele unui utilizator">
+        </div>
+        <div>
+          <label for="linii">Ultimele</label>
+          <select id="linii" name="linii" data-trimite-la-schimbare>
+            {% for n in optiuni_linii %}<option value="{{ n }}" {% if n == linii %}selected{% endif %}>{{ n }} rânduri</option>{% endfor %}
+          </select>
+        </div>
+        <div class="filter-button"><button class="btn" type="submit">Arată</button></div>
+        <div class="filter-button"><a class="btn ghost" href="?fisier={{ ales|urlencode }}&amp;descarca=1">Descarcă fișierul</a></div>
+      </form>
+      {% if trunchiat %}<p class="tiny muted">Se arată doar finalul fișierului. Pentru tot conținutul, descarcă-l.</p>{% endif %}
+      <pre class="jurnal-continut" data-deruleaza-jos>{% for r in randuri %}{{ r }}
+{% empty %}(niciun rând){% endfor %}</pre>
+    {% else %}
+      <p class="muted">Alege un fișier din listă.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

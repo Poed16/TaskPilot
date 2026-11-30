@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Autentificare - TaskPilot{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Autentificare</h1>
+  <form method="post">
+    {% csrf_token %}
+    <label for="id_username">Utilizator</label>
+    <input name="username" id="id_username" required autocomplete="username" autofocus>
+    {% if ad_activ %}<p class="muted tiny">Contul TaskPilot sau contul de domeniu (ex. nume@{{ ad_sufix }}), cu parola de la Windows.</p>{% endif %}
+    <label>Parolă</label>
+    <input name="password" type="password" required>
+    <br><br>
+    <button class="btn" type="submit">Intră</button>
+    <p class="muted">
+      <a href="{% url 'password_reset' %}">Am uitat parola</a>
+    </p>
+  </form>
+  <p class="muted">Nu ai cont? <a href="{% url 'register' %}">Înregistrare</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Șterge sarcina - TaskPilot{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Șterge sarcina</h1>
+  <p>Ești sigur că vrei să ștergi „{{ task.title }}”?</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn danger" type="submit">Da, șterge</button>
+    <a class="btn ghost" href="{% url 'tasks' %}">Renunță</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Panou principal - TaskPilot{% endblock %}
+{% block eyebrow %}PANOU PRINCIPAL{% endblock %}
+{% block page_title %}Bine ai revenit, {{ user.username }}{% endblock %}
+{% block content %}
+<div class="dashboard-intro">
+  <div>
+    <h1>Ce vrei să gestionezi?</h1>
+    <p class="muted">Task-urile și evidența sunt separate în module distincte, dar rămân în aceeași aplicație.</p>
+  </div>
+</div>
+
+<div class="module-grid">
+  <section class="module-card module-tasks">
+    <div class="module-card-head">
+      <div class="module-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-check"/></svg></div>
+      <div>
+        <div class="module-kicker">MODUL TASK-URI</div>
+        <h2>Planificare și sarcini</h2>
+      </div>
+    </div>
+    <p class="module-description">Calendar, sarcini personale și comune, mementouri și colaborare.</p>
+    <div class="module-stats">
+      <div><span>{{ task_open }}</span><small>Sarcini deschise</small></div>
+      <div><span>{{ task_shared }}</span><small>Comune</small></div>
+      <div><span>{{ pending_notifs }}</span><small>Mementouri</small></div>
+    </div>
+    <div class="module-actions">
+      <a class="btn" href="{% url 'tasks' %}">Deschide sarcinile</a>
+      <a class="btn ghost" href="{% url 'calendar' %}">Calendar</a>
+    </div>
+  </section>
+
+
+  {% if has_evidence_access %}
+  <section class="module-card module-evidence">
+    <div class="module-card-head">
+      <div class="module-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-building"/></svg></div>
+      <div>
+        <div class="module-kicker">MODUL EVIDENȚĂ</div>
+        <h2>Evidență personal</h2>
+      </div>
+    </div>
+    <p class="module-description">Unități, subunități, personal, certificate, termene de expirare și câmpuri personalizate.</p>
+    <div class="module-stats">
+      <div><span>{{ unit_count }}</span><small>Structuri vizibile</small></div>
+      <div><span>{{ classification_30 }}</span><small>Expiră în 30 zile</small></div>
+      <div><span>{{ classification_expired }}</span><small>Expirate</small></div>
+    </div>
+    <div class="module-actions">
+      <a class="btn" href="{% url 'unitati' %}">Deschide evidența</a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if has_accounting_access %}
+  <section class="module-card module-accounting">
+    <div class="module-card-head">
+      <div class="module-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-file"/></svg></div>
+      <div>
+        <div class="module-kicker">MODUL CONTABILITATE</div>
+        <h2>Documente și registru</h2>
+      </div>
+    </div>
+    <p class="module-description">BC, BPTR, BMMF și NRCD, cu număr cronologic de înregistrare și export Excel.</p>
+    <div class="module-actions">
+      <a class="btn" href="{% url 'contabilitate:list' %}">Deschide contabilitatea</a>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<div class="quick-grid">
+  <a class="quick-card" href="{% url 'task_create' %}">
+    <span class="quick-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-plus"/></svg></span>
+    <div><strong>Sarcină nouă</strong><small>Adaugă rapid o activitate</small></div>
+  </a>
+  <a class="quick-card" href="{% url 'reminders' %}">
+    <span class="quick-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-bell"/></svg></span>
+    <div><strong>Mementouri</strong><small>Vezi notificările programate</small></div>
+  </a>
+
+  {% if has_evidence_access %}
+  <a class="quick-card" href="{% url 'unitati' %}">
+    <span class="quick-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-building"/></svg></span>
+    <div><strong>Evidență personal</strong><small>Unități, personal și termene</small></div>
+  </a>
+  {% endif %}
+  {% if has_accounting_access %}
+  <a class="quick-card" href="{% url 'contabilitate:list' %}">
+    <span class="quick-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-file"/></svg></span>
+    <div><strong>Contabilitate</strong><small>Registru și documente contabile</small></div>
+  </a>
+  {% endif %}
+  <a class="quick-card" href="{% url 'settings' %}">
+    <span class="quick-icon"><svg aria-hidden="true"><use href="{{ ICONS }}#i-sliders"/></svg></span>
+    <div><strong>Setări</strong><small>Preferințe și notificări</small></div>
+  </a>
+</div>
+{% endblock %}

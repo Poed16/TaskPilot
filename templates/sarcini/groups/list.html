@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Grupuri TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}Grupuri TaskPilot{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>Grupuri TaskPilot</h1>
+    <p class="muted">Grupurile permit partajarea unei sarcini către mai mulți utilizatori simultan.</p>
+  </div>
+</div>
+
+<div class="groups-layout">
+  <div class="card">
+    <h2>Grup nou</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn" type="submit">Creează grup</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Grupuri existente</h2>
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Nume</th><th>Descriere</th><th>Membri</th><th>Stare</th><th>Acțiuni</th></tr></thead>
+        <tbody>
+          {% for group in groups %}
+          <tr>
+            <td><strong>{{ group.name }}</strong></td>
+            <td>{{ group.description|default:"-" }}</td>
+            <td>{{ group.memberships.all|length }}</td>
+            <td>{% if group.active %}<span class="status-chip status-ok">Activ</span>{% else %}<span class="status-chip">Inactiv</span>{% endif %}</td>
+            <td><a class="link" href="{% url 'task_group_manage' group.id %}">Administrează</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="muted">Nu există grupuri.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

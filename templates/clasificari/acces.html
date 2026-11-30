@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Acces pe unități - TaskPilot{% endblock %}
+{% block eyebrow %}{% if este_admin_pagina %}ADMINISTRARE{% else %}EVIDENȚĂ{% endif %}{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="evidence-layout">
+  <aside class="evidence-tree-card card">
+    <div class="evidence-tree-head">
+      <div>
+        <div class="module-kicker">ACCES</div>
+        <h2>Unități</h2>
+      </div>
+    </div>
+    <div class="evidence-tree-list">
+      {% for row in arbore %}
+        {% if row.doar_structura %}
+        <div class="tree-node tree-node-structura" style="--tree-level: {{ row.nivel }};">
+          <span class="tree-branch">▾</span>
+          <span class="tree-node-main"><strong>{{ row.unitate.denumire }}</strong></span>
+        </div>
+        {% else %}
+        <a class="tree-node {% if row.selected %}selected{% endif %}" href="?unitate={{ row.unitate.id }}" style="--tree-level: {{ row.nivel }};">
+          <span class="tree-branch">{% if row.has_children %}▾{% else %}•{% endif %}</span>
+          <span class="tree-node-main">
+            <strong>{{ row.unitate.denumire }}</strong>
+            {% if row.unitate.indicativ %}<small>{{ row.unitate.indicativ }}</small>{% endif %}
+          </span>
+        </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="evidence-workspace">
+    {% if not unitate %}
+      <div class="pagehead">
+        <div>
+          <h1>Acces pe unități</h1>
+          <p class="muted">
+            Alege o unitate din stânga: vezi cine are acces la ea (utilizatori și grupuri), cu ce rol, și ce
+            se moștenește de la unitățile de deasupra. Un rol dat pe o unitate se aplică și subunităților ei.
+          </p>
+        </div>
+        {% if este_admin_pagina %}
+        <div class="actions">
+          <a class="btn ghost" href="{% url 'evidenta_roluri' %}">Roluri și grupuri</a>
+          <a class="btn ghost" href="{% url 'admin_utilizatori' %}">Utilizatori</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card acces-gol">
+        <p class="muted">Pentru drepturile unui singur om în toate modulele, folosește pagina <strong>Utilizatori</strong>.</p>
+      </div>
+    {% else %}
+      <div class="pagehead">
+        <div>
+          <div class="module-kicker">ACCES EVIDENȚĂ</div>
+          <h1>{{ unitate.denumire }}</h1>
+          <p class="muted">{% if unitate.parinte %}{{ unitate.parinte.denumire }} / {% endif %}{{ unitate.denumire }} · rolurile de aici se aplică și subunităților</p>
+        </div>
+        <div class="actions"><a class="btn ghost" href="{% url 'unitate_evidenta' unitate.id %}">Personalul unității</a></div>
+      </div>
+
+      <div class="card table-card">
+        <div class="acces-titlu"><h2>Acces direct pe această unitate</h2></div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Cine</th><th>Rol</th><th>Drepturi</th><th></th></tr></thead>
+            <tbody>
+            {% for a in directe_u %}
+              <tr>
+                <td>
+                  {% if este_admin_pagina %}<a class="nume-persoana" href="{% url 'admin_utilizator' a.user.id %}">{{ a.user.username }}</a>{% else %}<strong>{{ a.user.username }}</strong>{% endif %}
+                  <div class="tiny muted">utilizator</div>
+                </td>
+                <td>{{ a.rol_efectiv }}</td>
+                <td>{% include "clasificari/_drepturi_rol.html" with rol=a.rol_efectiv %}</td>
+                <td class="right">
+                  {% if a.se_poate_sterge %}
+                  <form method="post">{% csrf_token %}
+                    <input type="hidden" name="sterge_utilizator" value="{{ a.id }}">
+                    <button class="link danger permission-delete" type="submit">Scoate</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            {% for a in directe_g %}
+              <tr>
+                <td>
+                  {% if este_admin_pagina %}<a class="nume-persoana" href="{% url 'evidenta_grup' a.grup.id %}">{{ a.grup.nume }}</a>{% else %}<strong>{{ a.grup.nume }}</strong>{% endif %}
+                  <div class="tiny muted">grup · {{ a.nr_membri }} membri{% if not a.grup.activ %} · inactiv{% endif %}</div>
+                </td>
+                <td>{{ a.rol }}</td>
+                <td>{% include "clasificari/_drepturi_rol.html" with rol=a.rol %}</td>
+                <td class="right">
+                  {% if a.se_poate_sterge %}
+                  <form method="post">{% csrf_token %}
+                    <input type="hidden" name="sterge_grup" value="{{ a.id }}">
+                    <button class="link danger permission-delete" type="submit">Scoate</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            {% if not directe_u and not directe_g %}
+              <tr><td colspan="4" class="muted">Nimeni nu are acces direct pe această unitate.</td></tr>
+            {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="acces-grid">
+        <div class="card form-card">
+          <div class="module-kicker">ADAUGĂ</div>
+          <h2>Utilizator</h2>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="tip" value="utilizator">
+            {{ form_user.non_field_errors }}
+            <div class="form-field">{{ form_user.user.label_tag }}{{ form_user.user }}{{ form_user.user.errors }}</div>
+            <div class="form-field">{{ form_user.rol_evidenta.label_tag }}{{ form_user.rol_evidenta }}{{ form_user.rol_evidenta.errors }}</div>
+            <button class="btn" type="submit">Dă rolul</button>
+          </form>
+        </div>
+        <div class="card form-card">
+          <div class="module-kicker">ADAUGĂ</div>
+          <h2>Grup</h2>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="tip" value="grup">
+            {{ form_grup.non_field_errors }}
+            <div class="form-field">{{ form_grup.grup.label_tag }}{{ form_grup.grup }}{{ form_grup.grup.errors }}</div>
+            <div class="form-field">{{ form_grup.rol.label_tag }}{{ form_grup.rol }}{{ form_grup.rol.errors }}</div>
+            <button class="btn" type="submit">Dă rolul</button>
+          </form>
+        </div>
+      </div>
+
+      {% if mostenite_u or mostenite_g %}
+      <div class="card table-card">
+        <div class="acces-titlu">
+          <h2>Moștenit de la unitățile de deasupra</h2>
+          <p class="muted tiny">Se schimbă pe unitatea de unde vine.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Cine</th><th>Rol</th><th>De la</th></tr></thead>
+            <tbody>
+            {% for a in mostenite_u %}
+              <tr><td><strong>{{ a.user.username }}</strong></td><td>{{ a.rol_efectiv }}</td><td>{{ a.unitate.denumire }}</td></tr>
+            {% endfor %}
+            {% for a in mostenite_g %}
+              <tr><td><strong>{{ a.grup.nume }}</strong> <span class="tiny muted">(grup)</span></td><td>{{ a.rol }}</td><td>{{ a.unitate.denumire }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+
+{% endblock %}

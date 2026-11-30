@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Rol evidență - TaskPilot{% endblock %}
+{% block eyebrow %}ADMINISTRARE{% endblock %}
+{% block page_title %}{% endblock %}
+{% block content %}
+
+<div class="pagehead">
+  <div>
+    <h1>{% if rol %}{{ rol.nume }}{% else %}Rol nou{% endif %}</h1>
+    <p class="muted">Drepturile se aplică pe unitatea pe care este dat rolul și pe toate subunitățile ei.</p>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-field">{{ form.nume.label_tag }}{{ form.nume }}{{ form.nume.errors }}</div>
+    <div class="form-field">{{ form.descriere.label_tag }}{{ form.descriere }}{{ form.descriere.errors }}</div>
+    <fieldset class="grup-campuri">
+      <legend>Drepturi (vizualizarea este inclusă)</legend>
+      <div class="lista-bife lista-bife-deschisa">
+        {% for field in form %}{% if field.name != "nume" and field.name != "descriere" %}
+        <label class="bifa-rand">{{ field }}<span>{{ field.label }}</span></label>
+        {% endif %}{% endfor %}
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="btn" type="submit">Salvează</button>
+      <a class="btn ghost" href="{% url 'evidenta_roluri' %}">Renunță</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
